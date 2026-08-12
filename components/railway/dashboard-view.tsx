@@ -1,0 +1,254 @@
+"use client";
+
+import { useState, useMemo } from "react";
+import Link from "next/link";
+import { Plus, Search, Train as TrainIcon } from "lucide-react";
+import { MOCK_TRAIN_REQUESTS } from "@/lib/data/trains";
+import { MOCK_BIDS } from "@/lib/data/bids";
+import { TrainRequestStatus } from "@/lib/constants/status";
+import { RailwayNetworkMap } from "@/components/map/railway-network-map";
+import { FilterBar } from "@/components/railway/filter-bar";
+import { TrainCard } from "@/components/railway/train-card";
+import { StatusBadge } from "@/components/status/status-badge";
+import { EmptyState } from "@/components/feedback/empty-state";
+import { PageHeader } from "@/components/layout/page-header";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { formatCurrency } from "@/lib/utils";
+
+export function DashboardView() {
+  const [selectedDate, setSelectedDate] = useState(new Date());
+  const [selectedRegions, setSelectedRegions] = useState<string[]>([]);
+  const [selectedTraction, setSelectedTraction] = useState<string | null>(null);
+  const [selectedTrainId, setSelectedTrainId] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+
+  // Filter trains
+  const filteredTrains = useMemo(() => {
+    return MOCK_TRAIN_REQUESTS.filter((train) => {
+      if (selectedRegions.length > 0) {
+        const station = train.stationName;
+        // Simple region matching by station
+        const regionMap: Record<string, string[]> = {
+          Nord: ["Hamburg", "Bremen", "Hannover", "Lübeck", "Rostock"],
+          Süd: ["München", "Stuttgart", "Nürnberg", "Frankfurt", "Karlsruhe", "Mannheim", "Augsburg", "Würzburg"],
+          West: ["Köln", "Düsseldorf", "Dortmund", "Essen"],
+          Ost: ["Berlin", "Leipzig", "Dresden"],
+        };
+        const matchesRegion = selectedRegions.some((r) =>
+          regionMap[r]?.some((city) => station.includes(city))
+        );
+        if (!matchesRegion) return false;
+      }
+      if (selectedTraction && train.traction !== selectedTraction) return false;
+      if (searchQuery) {
+        const q = searchQuery.toLowerCase();
+        return (
+          train.trainNumber.toLowerCase().includes(q) ||
+          train.stationName.toLowerCase().includes(q) ||
+          train.locomotiveClass.toLowerCase().includes(q) ||
+          train.operatingPoint.toLowerCase().includes(q)
+        );
+      }
+      return true;
+    });
+  }, [selectedRegions, selectedTraction, searchQuery]);
+
+  const selectedTrain = filteredTrains.find((t) => t.id === selectedTrainId);
+  const trainBids = selectedTrain ? MOCK_BIDS.filter((b) => b.trainRequestId === selectedTrain.id) : [];
+
+  // Stats
+  const availableCount = MOCK_TRAIN_REQUESTS.filter((t) => t.status === TrainRequestStatus.AVAILABLE).length;
+  const reservationCount = MOCK_TRAIN_REQUESTS.filter((t) => t.status === TrainRequestStatus.IN_RESERVATION).length;
+  const assignedCount = MOCK_TRAIN_REQUESTS.filter((t) => t.status === TrainRequestStatus.ASSIGNED).length;
+
+  return (
+    <div className="space-y-6">
+      <PageHeader title="Network Dashboard" description="Germany railway network overview and stranded train marketplace">
+        <Link href="/app/trains/new">
+          <Button size="sm">
+            <Plus className="h-4 w-4" />
+            Publish Request
+          </Button>
+        </Link>
+      </PageHeader>
+
+      {/* Stats */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <Card>
+          <CardContent className="p-4">
+            <p className="text-xs text-muted-foreground font-medium">Total Active</p>
+            <p className="text-2xl font-bold mt-1">{MOCK_TRAIN_REQUESTS.length}</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4">
+            <p className="text-xs text-muted-foreground font-medium flex items-center gap-1">
+              <span className="h-2 w-2 rounded-full bg-[#EF4444]" /> Available
+            </p>
+            <p className="text-2xl font-bold mt-1 text-red-400">{availableCount}</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4">
+            <p className="text-xs text-muted-foreground font-medium flex items-center gap-1">
+              <span className="h-2 w-2 rounded-full bg-[#F97316]" /> In Reservation
+            </p>
+            <p className="text-2xl font-bold mt-1 text-orange-400">{reservationCount}</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4">
+            <p className="text-xs text-muted-foreground font-medium flex items-center gap-1">
+              <span className="h-2 w-2 rounded-full bg-[#22C55E]" /> Assigned
+            </p>
+            <p className="text-2xl font-bold mt-1 text-emerald-400">{assignedCount}</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Filter Bar */}
+      <FilterBar
+        selectedDate={selectedDate}
+        onDateChange={setSelectedDate}
+        selectedRegions={selectedRegions}
+        onRegionsChange={setSelectedRegions}
+        selectedTraction={selectedTraction}
+        onTractionChange={setSelectedTraction}
+      />
+
+      {/* Split View: List | Map */}
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
+        {/* Train List (left) */}
+        <div className="lg:col-span-2 space-y-3">
+          {/* Search */}
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Search trains..."
+              className="pl-10"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
+
+          {/* Train cards */}
+          <div className="space-y-2 max-h-[600px] overflow-y-auto pr-1">
+            {filteredTrains.length === 0 ? (
+              <EmptyState
+                icon={TrainIcon}
+                title="No trains found"
+                description="No stranded trains match your filters."
+                action={
+                  selectedRegions.length > 0 || selectedTraction
+                    ? {
+                        label: "Clear Filters",
+                        onClick: () => {
+                          setSelectedRegions([]);
+                          setSelectedTraction(null);
+                          setSearchQuery("");
+                        },
+                      }
+                    : undefined
+                }
+              />
+            ) : (
+              filteredTrains.map((train) => (
+                <TrainCard
+                  key={train.id}
+                  train={train}
+                  isSelected={selectedTrainId === train.id}
+                  onClick={() => setSelectedTrainId(train.id)}
+                />
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* Map + Details (right) */}
+        <div className="lg:col-span-3 space-y-4">
+          <RailwayNetworkMap
+            trains={filteredTrains}
+            selectedTrainId={selectedTrainId}
+            onTrainSelect={setSelectedTrainId}
+            filteredRegions={selectedRegions.length > 0 ? selectedRegions : undefined}
+          />
+
+          {/* Selected train details */}
+          {selectedTrain && (
+            <Card>
+              <CardHeader className="pb-3">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-base">{selectedTrain.trainNumber} — Details</CardTitle>
+                  <StatusBadge status={selectedTrain.status} />
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
+                  <div>
+                    <p className="text-xs text-muted-foreground">Location</p>
+                    <p className="font-medium">{selectedTrain.stationName}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">Locomotive</p>
+                    <p className="font-medium">{selectedTrain.locomotiveClass}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">Traction</p>
+                    <p className="font-medium">{selectedTrain.traction}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">Destination</p>
+                    <p className="font-medium">{selectedTrain.destinationStation}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">Weight</p>
+                    <p className="font-medium">{selectedTrain.totalWeight}t</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">Wagons</p>
+                    <p className="font-medium">{selectedTrain.numberOfWagons}</p>
+                  </div>
+                </div>
+
+                {/* Bids preview */}
+                {trainBids.length > 0 && (
+                  <div className="mt-4 pt-4 border-t border-border">
+                    <p className="text-xs font-semibold text-muted-foreground mb-2">INCOMING BIDS ({trainBids.length})</p>
+                    <div className="space-y-2">
+                      {trainBids.slice(0, 3).map((bid) => (
+                        <div key={bid.id} className="flex items-center justify-between text-sm rounded-md bg-muted/50 px-3 py-2">
+                          <div>
+                            <p className="font-medium">{bid.bidderCompany}</p>
+                            <p className="text-xs text-muted-foreground">ETA: {bid.driverEta}</p>
+                          </div>
+                          <p className="font-bold text-primary">{formatCurrency(bid.priceOffer)}</p>
+                        </div>
+                      ))}
+                    </div>
+                    <Link href={`/app/trains/${selectedTrain.id}/bids`}>
+                      <Button variant="outline" size="sm" className="w-full mt-2">
+                        View All Bids
+                      </Button>
+                    </Link>
+                  </div>
+                )}
+
+                {/* Actions */}
+                <div className="mt-4 flex gap-2">
+                  <Link href={`/app/trains/${selectedTrain.id}/bids`} className="flex-1">
+                    <Button size="sm" className="w-full">Place Takeover Bid</Button>
+                  </Link>
+                  <Link href={`/app/technical-services?train=${selectedTrain.id}`}>
+                    <Button variant="outline" size="sm">Request Service</Button>
+                  </Link>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
