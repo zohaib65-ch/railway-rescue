@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import {
   LayoutDashboard,
   Map,
@@ -36,7 +36,7 @@ interface NavItem {
 
 const platformNav: NavItem[] = [
   { label: "Dashboard", href: "/app/dashboard", icon: LayoutDashboard },
-  { label: "Network Map", href: "/app/dashboard", icon: Map, roles: [Role.EVU_PUBLISHING, Role.EVU_BIDDING, Role.ADMIN] },
+  { label: "Network Map", href: "/app/dashboard?view=network", icon: Map, roles: [Role.EVU_PUBLISHING, Role.EVU_BIDDING, Role.ADMIN] },
   { label: "Stranded Trains", href: "/app/trains", icon: Train },
   { label: "Publish Request", href: "/app/trains/new", icon: FilePlus, roles: [Role.EVU_PUBLISHING, Role.ADMIN] },
   { label: "Technical Services", href: "/app/technical-services", icon: Wrench, roles: [Role.EVU_PUBLISHING, Role.WTU_INSPECTOR, Role.ADMIN] },
@@ -59,12 +59,55 @@ interface MobileNavProps {
 
 export function MobileNav({ open, onOpenChange, userRole, userName, companyName }: MobileNavProps) {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
 
   const filterByRole = (items: NavItem[]) =>
     items.filter((item) => !item.roles || item.roles.includes(userRole));
 
   const visiblePlatformNav = filterByRole(platformNav);
   const visibleAdminNav = filterByRole(adminNav);
+
+  const isNavActive = (href: string) => {
+    const currentPath = pathname || "";
+    const currentView = searchParams.get("view");
+
+    try {
+      const target = new URL(href, "http://localhost");
+      const targetPath = target.pathname;
+      const targetView = target.searchParams.get("view");
+      const allItems = [...visiblePlatformNav, ...visibleAdminNav]
+        .map((item) => new URL(item.href, "http://localhost"))
+        .filter((item) => {
+          const itemPath = item.pathname;
+          return currentPath === itemPath || currentPath.startsWith(`${itemPath}/`);
+        });
+
+      const longestMatchLength = Math.max(
+        0,
+        ...allItems.map((item) => item.pathname.length)
+      );
+
+      if (target.pathname === "/app/dashboard") {
+        if (targetView === "network") {
+          return currentPath === "/app/dashboard" && currentView === "network";
+        }
+
+        return currentPath === "/app/dashboard" && currentView !== "network" && target.pathname.length === longestMatchLength;
+      }
+
+      if (currentPath === targetPath) {
+        return true;
+      }
+
+      if (currentPath.startsWith(`${targetPath}/`)) {
+        return targetPath.length === longestMatchLength;
+      }
+
+      return false;
+    } catch {
+      return currentPath === href || currentPath.startsWith(`${href}/`);
+    }
+  };
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -86,7 +129,7 @@ export function MobileNav({ open, onOpenChange, userRole, userName, companyName 
               Operations
             </p>
             {visiblePlatformNav.map((item) => {
-              const isActive = pathname === item.href || pathname.startsWith(item.href + "/");
+              const isActive = isNavActive(item.href);
               return (
                 <Link
                   key={item.href + item.label}
@@ -113,7 +156,7 @@ export function MobileNav({ open, onOpenChange, userRole, userName, companyName 
                   Administration
                 </p>
                 {visibleAdminNav.map((item) => {
-                  const isActive = pathname === item.href || pathname.startsWith(item.href + "/");
+                  const isActive = isNavActive(item.href);
                   return (
                     <Link
                       key={item.href}
