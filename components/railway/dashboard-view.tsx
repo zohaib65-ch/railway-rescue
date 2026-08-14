@@ -64,51 +64,45 @@ export function DashboardView() {
   const assignedCount = MOCK_TRAIN_REQUESTS.filter((t) => t.status === TrainRequestStatus.ASSIGNED).length;
 
   return (
-    <div className="space-y-6">
-      <PageHeader title="Network Dashboard" description="Germany railway network overview and stranded train marketplace">
+    <div className="space-y-5 bg-[#edf1f5] p-4 sm:p-5 lg:p-6">
+      <div className="flex items-center justify-between gap-3">
+        <PageHeader
+          title="Germany railway network overview and stranded train marketplace"
+          description=""
+        />
         <Link href="/app/trains/new">
-          <Button size="sm">
+          <Button size="sm" className="rounded-md bg-[#2b79ff] text-white hover:bg-[#1f69ea]">
             <Plus className="h-4 w-4" />
             Publish Request
           </Button>
         </Link>
-      </PageHeader>
-
-      {/* Stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <Card>
-          <CardContent className="p-4">
-            <p className="text-xs text-muted-foreground font-medium">Total Active</p>
-            <p className="text-2xl font-bold mt-1">{MOCK_TRAIN_REQUESTS.length}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <p className="text-xs text-muted-foreground font-medium flex items-center gap-1">
-              <span className="h-2 w-2 rounded-full bg-[#EF4444]" /> Available
-            </p>
-            <p className="text-2xl font-bold mt-1 text-red-400">{availableCount}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <p className="text-xs text-muted-foreground font-medium flex items-center gap-1">
-              <span className="h-2 w-2 rounded-full bg-[#F97316]" /> In Reservation
-            </p>
-            <p className="text-2xl font-bold mt-1 text-orange-400">{reservationCount}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <p className="text-xs text-muted-foreground font-medium flex items-center gap-1">
-              <span className="h-2 w-2 rounded-full bg-[#22C55E]" /> Assigned
-            </p>
-            <p className="text-2xl font-bold mt-1 text-emerald-400">{assignedCount}</p>
-          </CardContent>
-        </Card>
       </div>
 
-      {/* Filter Bar */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="rounded-xl border border-slate-200 bg-[#0f1d2e] px-4 py-3 text-slate-100 shadow-sm">
+          <p className="text-xs font-medium text-slate-300">Total Active</p>
+          <p className="mt-2 text-3xl font-bold">{MOCK_TRAIN_REQUESTS.length}</p>
+        </div>
+        <div className="rounded-xl border border-slate-200 bg-[#0f1d2e] px-4 py-3 text-slate-100 shadow-sm">
+          <p className="flex items-center gap-2 text-xs font-medium text-slate-300">
+            <span className="h-2.5 w-2.5 rounded-full bg-[#ef4444]" /> Available
+          </p>
+          <p className="mt-2 text-3xl font-bold text-red-400">{availableCount}</p>
+        </div>
+        <div className="rounded-xl border border-slate-200 bg-[#0f1d2e] px-4 py-3 text-slate-100 shadow-sm">
+          <p className="flex items-center gap-2 text-xs font-medium text-slate-300">
+            <span className="h-2.5 w-2.5 rounded-full bg-[#f59e0b]" /> In Reservation
+          </p>
+          <p className="mt-2 text-3xl font-bold text-orange-400">{reservationCount}</p>
+        </div>
+        <div className="rounded-xl border border-slate-200 bg-[#0f1d2e] px-4 py-3 text-slate-100 shadow-sm">
+          <p className="flex items-center gap-2 text-xs font-medium text-slate-300">
+            <span className="h-2.5 w-2.5 rounded-full bg-[#22c55e]" /> Assigned
+          </p>
+          <p className="mt-2 text-3xl font-bold text-emerald-400">{assignedCount}</p>
+        </div>
+      </div>
+
       <FilterBar
         selectedDate={selectedDate}
         onDateChange={setSelectedDate}

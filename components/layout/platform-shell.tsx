@@ -17,7 +17,7 @@ export function PlatformShell({ children, userName, userRole, companyName }: Pla
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   return (
-    <div className="flex h-screen overflow-hidden">
+    <div className="flex h-screen overflow-hidden bg-[#eef1f4] text-slate-900">
       <Sidebar userRole={userRole} userName={userName} companyName={companyName} />
       <MobileNav
         open={mobileNavOpen}
@@ -32,7 +32,7 @@ export function PlatformShell({ children, userName, userRole, companyName }: Pla
           userRole={userRole}
           onMenuClick={() => setMobileNavOpen(true)}
         />
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+        <main className="flex-1 overflow-y-auto bg-[#eef1f4] p-0">
           {children}
         </main>
       </div>
