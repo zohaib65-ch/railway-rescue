@@ -42,7 +42,7 @@ export function ArchiveView() {
   });
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 p-6">
       <PageHeader title="Historical Archive" description="Completed and cancelled train requests" />
 
       <div className="flex flex-wrap gap-3">

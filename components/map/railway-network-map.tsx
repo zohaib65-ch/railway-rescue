@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { Minus, Plus, RotateCcw, MapPinOff } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { STATIONS, CONNECTIONS } from "@/lib/data/stations";
 import { TrainRequestStatus } from "@/lib/constants/status";
 import { type TrainRequest } from "@/lib/data/trains";
@@ -30,6 +32,7 @@ export function RailwayNetworkMap({
   className,
 }: RailwayNetworkMapProps) {
   const [hoveredStation, setHoveredStation] = useState<string | null>(null);
+  const [zoom, setZoom] = useState(1);
 
   // Group trains by station
   const trainsByStation = trains.reduce<Record<string, TrainRequest[]>>((acc, train) => {
@@ -69,10 +72,15 @@ export function RailwayNetworkMap({
         </div>
       </div>
 
+      {trains.length === 0 ? (
+        <div className="flex min-h-72 flex-col items-center justify-center gap-2 p-6 text-center"><MapPinOff className="h-7 w-7 text-muted-foreground" /><p className="text-sm font-semibold">No requests on this map</p><p className="max-w-sm text-xs text-muted-foreground">Adjust the region or traction filters to show active stranded-train requests.</p></div>
+      ) : <>
+      <div className="absolute right-3 top-14 z-10 flex flex-col gap-1 rounded-md border bg-card p-1 shadow-sm"><Button size="icon" variant="ghost" className="h-7 w-7" aria-label="Zoom in" onClick={() => setZoom((value) => Math.min(1.4, value + 0.1))}><Plus className="h-3.5 w-3.5" /></Button><Button size="icon" variant="ghost" className="h-7 w-7" aria-label="Zoom out" onClick={() => setZoom((value) => Math.max(0.8, value - 0.1))}><Minus className="h-3.5 w-3.5" /></Button><Button size="icon" variant="ghost" className="h-7 w-7" aria-label="Reset map zoom" onClick={() => setZoom(1)}><RotateCcw className="h-3.5 w-3.5" /></Button></div>
       {/* SVG Map */}
       <svg
         viewBox="0 0 100 90"
-        className="w-full h-auto min-h-[300px] md:min-h-[400px] lg:min-h-[500px]"
+        className="w-full h-auto min-h-[300px] origin-center transition-transform md:min-h-[400px] lg:min-h-[500px]"
+        style={{ transform: `scale(${zoom})` }}
         role="img"
         aria-label="German railway network schematic map"
       >
@@ -122,6 +130,12 @@ export function RailwayNetworkMap({
               onClick={() => {
                 if (hasTrains && stationTrains[0] && onTrainSelect) {
                   onTrainSelect(stationTrains[0].id);
+                }
+              }}
+              onKeyDown={(event) => {
+                if (hasTrains && (event.key === "Enter" || event.key === " ")) {
+                  event.preventDefault();
+                  onTrainSelect?.(stationTrains[0].id);
                 }
               }}
               className={hasTrains ? "cursor-pointer" : ""}
@@ -238,6 +252,7 @@ export function RailwayNetworkMap({
           );
         })}
       </svg>
+      </>}
     </div>
   );
 }

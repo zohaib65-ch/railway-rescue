@@ -6,11 +6,11 @@ import { LogOut } from "lucide-react";
 export function LogoutButton({ className }: { className?: string }) {
   const router = useRouter();
 
-  const handleLogout = () => {
-    // Clear session cookies
+  const handleLogout = async () => {
     document.cookie = "demo-session=;path=/;max-age=0";
     document.cookie = "demo-role=;path=/;max-age=0";
-    // Redirect to login
+    document.cookie = "demo-pending-role=;path=/;max-age=0";
+    document.cookie = "demo-remember=;path=/;max-age=0";
     router.push("/login");
     router.refresh();
   };

@@ -65,20 +65,20 @@ export function DashboardView() {
 
   return (
     <div className="space-y-5 bg-[#edf1f5] p-4 sm:p-5 lg:p-6">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <PageHeader
           title="Germany railway network overview and stranded train marketplace"
           description=""
         />
         <Link href="/app/trains/new">
-          <Button size="sm" className="rounded-md bg-[#2b79ff] text-white hover:bg-[#1f69ea]">
+          <Button size="sm" className="w-full rounded-md bg-[#2b79ff] text-white hover:bg-[#1f69ea] sm:w-auto">
             <Plus className="h-4 w-4" />
             Publish Request
           </Button>
         </Link>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <div className="rounded-xl border border-slate-200 bg-[#0f1d2e] px-4 py-3 text-slate-100 shadow-sm">
           <p className="text-xs font-medium text-slate-300">Total Active</p>
           <p className="mt-2 text-3xl font-bold">{MOCK_TRAIN_REQUESTS.length}</p>
@@ -212,8 +212,8 @@ export function DashboardView() {
                     <p className="text-xs font-semibold text-muted-foreground mb-2">INCOMING BIDS ({trainBids.length})</p>
                     <div className="space-y-2">
                       {trainBids.slice(0, 3).map((bid) => (
-                        <div key={bid.id} className="flex items-center justify-between text-sm rounded-md bg-muted/50 px-3 py-2">
-                          <div>
+                        <div key={bid.id} className="flex flex-wrap items-center justify-between gap-2 text-sm rounded-md bg-muted/50 px-3 py-2">
+                          <div className="min-w-0">
                             <p className="font-medium">{bid.bidderCompany}</p>
                             <p className="text-xs text-muted-foreground">ETA: {bid.driverEta}</p>
                           </div>
@@ -230,12 +230,12 @@ export function DashboardView() {
                 )}
 
                 {/* Actions */}
-                <div className="mt-4 flex gap-2">
+                <div className="mt-4 flex flex-col gap-2 sm:flex-row">
                   <Link href={`/app/trains/${selectedTrain.id}/bids`} className="flex-1">
                     <Button size="sm" className="w-full">Place Takeover Bid</Button>
                   </Link>
-                  <Link href={`/app/technical-services?train=${selectedTrain.id}`}>
-                    <Button variant="outline" size="sm">Request Service</Button>
+                  <Link href={`/app/technical-services?train=${selectedTrain.id}`} className="sm:w-auto">
+                    <Button variant="outline" size="sm" className="w-full">Request Service</Button>
                   </Link>
                 </div>
               </CardContent>

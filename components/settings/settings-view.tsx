@@ -20,6 +20,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 export function SettingsView() {
   const [isSaving, setIsSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [passwordUpdated, setPasswordUpdated] = useState(false);
+  const [twoFactorConfigured, setTwoFactorConfigured] = useState(false);
 
   const handleSave = async () => {
     setIsSaving(true);
@@ -27,6 +29,13 @@ export function SettingsView() {
     setIsSaving(false);
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
+  };
+
+  const handlePasswordUpdate = async () => {
+    setIsSaving(true);
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    setIsSaving(false);
+    setPasswordUpdated(true);
   };
 
   return (
@@ -160,7 +169,7 @@ export function SettingsView() {
                 <Label htmlFor="confirmNewPassword">Confirm New Password</Label>
                 <Input id="confirmNewPassword" type="password" />
               </div>
-              <Button>Update Password</Button>
+              <div className="flex flex-wrap items-center gap-3"><Button type="button" onClick={handlePasswordUpdate} disabled={isSaving}>{isSaving ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Updating...</> : "Update Password"}</Button>{passwordUpdated && <span className="flex items-center gap-1 text-sm text-success"><CheckCircle className="h-4 w-4" /> Password updated</span>}</div>
             </CardContent>
           </Card>
 
@@ -175,9 +184,9 @@ export function SettingsView() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm font-medium">Authenticator App</p>
-                  <p className="text-xs text-muted-foreground">Use an app like Google Authenticator or Authy</p>
+                  <p className="text-xs text-muted-foreground">{twoFactorConfigured ? "Authenticator app is configured for this account." : "Use an app like Google Authenticator or Authy"}</p>
                 </div>
-                <Button variant="outline" size="sm">Configure</Button>
+                <Button variant="outline" size="sm" onClick={() => setTwoFactorConfigured((value) => !value)}>{twoFactorConfigured ? "Configured" : "Configure"}</Button>
               </div>
             </CardContent>
           </Card>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { UserCheck, UserX, FileText, Building2, Wrench } from "lucide-react";
+import { UserCheck, UserX, FileText, Building2, Wrench, Eye, Download } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -43,6 +43,7 @@ export function RegistrationsView() {
   const [approveDialog, setApproveDialog] = useState<string | null>(null);
   const [rejectDialog, setRejectDialog] = useState<string | null>(null);
   const [registrations, setRegistrations] = useState(MOCK_REGISTRATIONS);
+  const [documentPreview, setDocumentPreview] = useState<{ company: string; file: string } | null>(null);
 
   const pendingCount = registrations.filter((r) => r.status === RegistrationStatus.PENDING).length;
 
@@ -63,8 +64,18 @@ export function RegistrationsView() {
   const regToApprove = registrations.find((r) => r.id === approveDialog);
   const regToReject = registrations.find((r) => r.id === rejectDialog);
 
+  const downloadDocument = (company: string, file: string) => {
+    const blob = new Blob([`Registration document\n\nApplicant: ${company}\nDocument: ${file}\nStatus: supplied for verification`], { type: "text/plain" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = file.replace(/\.pdf$/i, ".txt");
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 p-6">
       <PageHeader
         title="Registration Verification"
         description={`${pendingCount} pending registration${pendingCount !== 1 ? "s" : ""} awaiting review`}
@@ -111,9 +122,8 @@ export function RegistrationsView() {
                     <p className="text-xs text-muted-foreground">{reg.contactEmail}</p>
                   </TableCell>
                   <TableCell>
-                    <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                      <FileText className="h-3 w-3" />
-                      {reg.documents.length} file{reg.documents.length > 1 ? "s" : ""}
+                    <div className="space-y-1.5">
+                      {reg.documents.map((file) => <div key={file} className="flex items-center gap-1 text-xs"><FileText className="h-3 w-3 text-muted-foreground" /><span className="max-w-28 truncate" title={file}>{file}</span><Button size="icon" variant="ghost" className="h-6 w-6" aria-label={`Preview ${file}`} onClick={() => setDocumentPreview({ company: reg.companyName, file })}><Eye className="h-3.5 w-3.5" /></Button><Button size="icon" variant="ghost" className="h-6 w-6" aria-label={`Download ${file}`} onClick={() => downloadDocument(reg.companyName, file)}><Download className="h-3.5 w-3.5" /></Button></div>)}
                     </div>
                   </TableCell>
                   <TableCell><StatusBadge status={reg.status} /></TableCell>
@@ -151,6 +161,7 @@ export function RegistrationsView() {
                 </div>
                 <StatusBadge status={reg.status} />
               </div>
+              <div className="mb-3 space-y-1.5 border-y py-3">{reg.documents.map((file) => <div key={file} className="flex items-center justify-between gap-2 text-xs"><span className="flex min-w-0 items-center gap-1.5"><FileText className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{file}</span></span><span className="flex shrink-0"><Button size="icon" variant="ghost" className="h-7 w-7" aria-label={`Preview ${file}`} onClick={() => setDocumentPreview({ company: reg.companyName, file })}><Eye className="h-3.5 w-3.5" /></Button><Button size="icon" variant="ghost" className="h-7 w-7" aria-label={`Download ${file}`} onClick={() => downloadDocument(reg.companyName, file)}><Download className="h-3.5 w-3.5" /></Button></span></div>)}</div>
               {reg.status === RegistrationStatus.PENDING && (
                 <div className="flex gap-2 mt-3">
                   <Button size="sm" className="flex-1" variant="outline" onClick={() => setApproveDialog(reg.id)}>
@@ -181,6 +192,16 @@ export function RegistrationsView() {
               <UserCheck className="h-4 w-4 mr-1" /> Approve
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!documentPreview} onOpenChange={() => setDocumentPreview(null)}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader><DialogTitle>Document review</DialogTitle><DialogDescription>{documentPreview?.company} · {documentPreview?.file}</DialogDescription></DialogHeader>
+          <div className="min-h-72 rounded-lg border bg-muted/40 p-6">
+            <div className="mx-auto max-w-md rounded-md border bg-card p-6 shadow-sm"><div className="mb-8 flex items-center gap-2 border-b pb-4"><FileText className="h-7 w-7 text-primary" /><div><p className="font-semibold">Verification document</p><p className="text-xs text-muted-foreground">PDF preview</p></div></div><div className="space-y-3 text-sm"><p className="h-3 w-3/4 rounded bg-muted" /><p className="h-3 w-full rounded bg-muted" /><p className="h-3 w-5/6 rounded bg-muted" /><p className="mt-8 text-xs text-muted-foreground">This secure preview is for registration verification only.</p></div></div>
+          </div>
+          <DialogFooter><Button variant="outline" onClick={() => setDocumentPreview(null)}>Close</Button>{documentPreview && <Button onClick={() => downloadDocument(documentPreview.company, documentPreview.file)}><Download className="mr-1 h-4 w-4" /> Download</Button>}</DialogFooter>
         </DialogContent>
       </Dialog>
 

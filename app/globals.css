@@ -13,7 +13,7 @@
   --color-foreground: #122033;
   --color-card: #f9fafb;
   --color-card-foreground: #1f2a37;
-  --color-primary: #2b79ff;
+  --color-primary: #2563eb;
   --color-primary-foreground: #ffffff;
   --color-secondary: #e6ebf1;
   --color-secondary-foreground: #1d2e41;
@@ -23,7 +23,7 @@
   --color-accent-foreground: #1d2e41;
   --color-border: #d7dfe7;
   --color-input: #f8fafc;
-  --color-ring: #2b79ff;
+  --color-ring: #2563eb;
   --color-destructive: #ef4444;
   --color-destructive-foreground: #ffffff;
   --color-success: #22c55e;
@@ -43,6 +43,9 @@
   --radius-md: 0.5rem;
   --radius-lg: 0.75rem;
   --radius-xl: 1rem;
+
+  --shadow-panel: 0 10px 30px rgb(15 23 42 / 0.08);
+  --shadow-floating: 0 18px 45px rgb(15 23 42 / 0.16);
 }
 
 /* ── Base Styles ── */
@@ -58,6 +61,39 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     overflow-x: hidden;
+    line-height: 1.5;
+  }
+
+  h1, h2, h3 {
+    letter-spacing: -0.02em;
+  }
+
+  button, input, textarea, select {
+    font: inherit;
+  }
+}
+
+/* ── PDF visual language: shared surfaces and operational data ── */
+@layer components {
+  .pdf-panel {
+    border: 1px solid color-mix(in srgb, var(--color-border) 92%, white);
+    border-radius: var(--radius-lg);
+    background: var(--color-card);
+    box-shadow: var(--shadow-panel);
+  }
+
+  .pdf-kicker {
+    color: var(--color-muted-foreground);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .pdf-data {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
   }
 }
 

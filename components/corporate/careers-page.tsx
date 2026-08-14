@@ -1,57 +1,27 @@
-import { MapPin, ExternalLink } from "lucide-react";
+"use client";
+
+import { useState } from "react";
+import { MapPin, ArrowLeft, BriefcaseBusiness, CheckCircle, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 
-interface JobListing {
-  id: string;
-  title: string;
-  department: string;
-  location: string;
-  type: "Full-time" | "Part-time" | "Contract";
-}
-
-const JOBS: JobListing[] = [
-  { id: "1", title: "Senior Backend Engineer (Node.js)", department: "Engineering", location: "Berlin", type: "Full-time" },
-  { id: "2", title: "Product Designer (B2B SaaS)", department: "Design", location: "Berlin / Remote", type: "Full-time" },
-  { id: "3", title: "Railway Operations Specialist", department: "Operations", location: "Frankfurt", type: "Full-time" },
-  { id: "4", title: "DevOps Engineer", department: "Engineering", location: "Berlin / Remote", type: "Full-time" },
-  { id: "5", title: "Customer Success Manager (DACH)", department: "Sales", location: "München", type: "Full-time" },
+interface JobListing { id: string; title: string; department: string; location: string; type: "Full-time" | "Part-time" | "Contract"; summary: string; responsibilities: string[]; requirements: string[]; }
+export const JOBS: JobListing[] = [
+  { id: "1", title: "Senior Backend Engineer (Node.js)", department: "Engineering", location: "Berlin", type: "Full-time", summary: "Build resilient workflow and marketplace services for rail operations across Europe.", responsibilities: ["Design reliable TypeScript services", "Own APIs from design through monitoring", "Partner with product and operations"], requirements: ["5+ years backend engineering experience", "Strong Node.js and SQL skills", "Clear written communication"] },
+  { id: "2", title: "Product Designer (B2B SaaS)", department: "Design", location: "Berlin / Remote", type: "Full-time", summary: "Shape intuitive tools for complex, real-time railway operations.", responsibilities: ["Lead end-to-end product design", "Run customer discovery", "Maintain our system of design patterns"], requirements: ["Portfolio of B2B SaaS work", "Strong Figma practice", "Experience with data-dense products"] },
+  { id: "3", title: "Train Driver / Triebfahrzeugführer", department: "Rail Operations", location: "Frankfurt", type: "Full-time", summary: "Operate and recover rail services safely while helping shape modern emergency coordination.", responsibilities: ["Operate trains in accordance with safety rules", "Coordinate incidents with dispatch", "Represent operational expertise in product feedback"], requirements: ["Valid train driver licence", "Operational railway experience", "Fluent German and working English"] },
+  { id: "4", title: "Technical Inspector / WTU", department: "Technical Services", location: "Berlin / Remote", type: "Full-time", summary: "Perform quality-critical wagon inspections and support reliable service recovery.", responsibilities: ["Carry out WTU inspections", "Document technical findings", "Support mobile response operations"], requirements: ["WTU inspection qualification", "Rail technical experience", "Clear reporting skills"] },
+  { id: "5", title: "Customer Success Manager (DACH)", department: "Sales", location: "München", type: "Full-time", summary: "Help railway operators realize measurable value from morail.", responsibilities: ["Lead customer onboarding", "Build executive relationships", "Surface product feedback"], requirements: ["B2B account management", "DACH market experience", "Fluent German and English"] },
 ];
 
-export function CareersPage() {
-  return (
-    <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-8">
-      <div className="text-center mb-12">
-        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">Join morail</h1>
-        <p className="mt-3 text-lg text-muted-foreground max-w-xl mx-auto">
-          Help us build the future of railway operations and logistics technology in Germany and beyond.
-        </p>
-      </div>
-
-      <div className="space-y-3">
-        {JOBS.map((job) => (
-          <Card key={job.id} className="hover:bg-muted/30 transition-colors">
-            <CardContent className="p-5 flex items-center justify-between gap-4">
-              <div>
-                <h3 className="font-semibold">{job.title}</h3>
-                <div className="flex flex-wrap items-center gap-3 mt-1.5 text-sm text-muted-foreground">
-                  <span>{job.department}</span>
-                  <span className="flex items-center gap-1"><MapPin className="h-3 w-3" /> {job.location}</span>
-                  <Badge variant="outline" className="text-xs">{job.type}</Badge>
-                </div>
-              </div>
-              <Button variant="ghost" size="sm" className="shrink-0">
-                <ExternalLink className="h-4 w-4" />
-              </Button>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
-      <div className="mt-12 text-center text-sm text-muted-foreground">
-        <p>Don&apos;t see a role that fits? Send your CV to <a href="mailto:careers@morail.de" className="text-primary hover:underline">careers@morail.de</a></p>
-      </div>
-    </div>
-  );
+export function CareersPage({ initialJobId }: { initialJobId?: string } = {}) {
+  const [job, setJob] = useState<JobListing | null>(() => JOBS.find((item) => item.id === initialJobId) ?? null); const [applying, setApplying] = useState(false); const [submitted, setSubmitted] = useState(false); const [cvName, setCvName] = useState("");
+  const apply = async (event: React.FormEvent<HTMLFormElement>) => { event.preventDefault(); setApplying(true); await new Promise((resolve) => setTimeout(resolve, 700)); setApplying(false); setSubmitted(true); };
+  if (submitted && job) return <div className="mx-auto max-w-xl px-4 py-24 text-center"><div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-success/10"><CheckCircle className="h-8 w-8 text-success" /></div><h1 className="text-3xl font-bold">Application received</h1><p className="mt-3 text-muted-foreground">Thanks for applying for {job.title}. Our team will review your application and contact you soon.</p><Button className="mt-7" onClick={() => { setSubmitted(false); setJob(null); }}>View all roles</Button></div>;
+  if (job) return <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8"><Button variant="ghost" className="mb-6" onClick={() => setJob(null)}><ArrowLeft className="mr-1 h-4 w-4" /> All careers</Button><div className="grid gap-8 lg:grid-cols-[1fr_360px]"><article><Badge variant="outline">{job.department}</Badge><h1 className="mt-3 text-3xl font-bold tracking-tight">{job.title}</h1><div className="mt-3 flex flex-wrap gap-3 text-sm text-muted-foreground"><span className="flex items-center gap-1"><MapPin className="h-4 w-4" /> {job.location}</span><span className="flex items-center gap-1"><BriefcaseBusiness className="h-4 w-4" /> {job.type}</span></div><p className="mt-7 text-lg text-muted-foreground">{job.summary}</p><h2 className="mt-8 text-lg font-semibold">What you&apos;ll do</h2><ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-muted-foreground">{job.responsibilities.map((item) => <li key={item}>{item}</li>)}</ul><h2 className="mt-8 text-lg font-semibold">What you&apos;ll bring</h2><ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-muted-foreground">{job.requirements.map((item) => <li key={item}>{item}</li>)}</ul></article><Card className="h-fit lg:sticky lg:top-6"><CardContent className="p-5"><h2 className="text-lg font-semibold">Apply for this role</h2><p className="mt-1 text-sm text-muted-foreground">Tell us how to reach you. Fields marked * are required.</p><form className="mt-5 space-y-4" onSubmit={apply}><div className="space-y-2"><Label htmlFor="name">Full name *</Label><Input id="name" required /></div><div className="space-y-2"><Label htmlFor="email">Email *</Label><Input id="email" type="email" required /></div><div className="space-y-2"><Label htmlFor="linkedin">LinkedIn or portfolio</Label><Input id="linkedin" type="url" placeholder="https://" /></div><div className="space-y-2"><Label htmlFor="cv">CV / résumé *</Label><Input id="cv" type="file" accept=".pdf,.doc,.docx" required onChange={(event) => setCvName(event.target.files?.[0]?.name ?? "")} />{cvName && <p className="flex items-center gap-1 text-xs text-success"><Upload className="h-3 w-3" /> {cvName} attached</p>}</div><div className="space-y-2"><Label htmlFor="note">Short note</Label><Textarea id="note" rows={4} placeholder="Why are you interested in morail?" /></div><Button className="w-full" type="submit" disabled={applying}>{applying ? "Sending application…" : "Submit application"}</Button></form></CardContent></Card></div></div>;
+  return <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-8"><div className="mb-12 text-center"><h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Join morail</h1><p className="mx-auto mt-3 max-w-xl text-lg text-muted-foreground">Help us build the future of railway operations and logistics technology in Germany and beyond.</p></div><div className="space-y-3">{JOBS.map((item) => <Card key={item.id} className="transition-colors hover:bg-muted/30"><CardContent className="flex items-center justify-between gap-4 p-5"><div><h2 className="font-semibold">{item.title}</h2><div className="mt-1.5 flex flex-wrap items-center gap-3 text-sm text-muted-foreground"><span>{item.department}</span><span className="flex items-center gap-1"><MapPin className="h-3 w-3" /> {item.location}</span><Badge variant="outline" className="text-xs">{item.type}</Badge></div></div><Button variant="outline" size="sm" className="shrink-0" onClick={() => setJob(item)}>View role</Button></CardContent></Card>)}</div><p className="mt-12 text-center text-sm text-muted-foreground">Don&apos;t see a role that fits? Send your CV to <a href="mailto:careers@morail.de" className="text-primary hover:underline">careers@morail.de</a></p></div>;
 }

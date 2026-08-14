@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Train } from "lucide-react";
+import { CorporateMobileNav } from "@/components/corporate/corporate-mobile-nav";
 
 export default function CorporateLayout({
   children,
@@ -37,6 +38,7 @@ export default function CorporateLayout({
               B2B Portal Login
             </Link>
           </nav>
+          <CorporateMobileNav />
         </div>
       </header>
 

@@ -99,24 +99,23 @@ export function LoginPage() {
       return;
     }
 
-    // Determine which demo role to assign based on email
-    let demoRole = "admin";
+    let demoRole: "admin" | "evu-bidding" | "wtu-inspector" | "evu-publishing" | null = null;
     const email = data.emailOrCode.toLowerCase();
-    if (email.includes("flixtrain") || email.includes("flx")) {
-      demoRole = "evu-bidding";
-    } else if (email.includes("tuev") || email.includes("wtu") || email.includes("inspektor")) {
-      demoRole = "wtu-inspector";
-    } else if (email.includes("db") || email.includes("bahn") || email.includes("dispatch")) {
-      demoRole = "evu-publishing";
-    } else if (email.includes("admin") || email.includes("morail")) {
-      demoRole = "admin";
+    if (email === "admin@test.com" || email === "admin@morail.de") demoRole = "admin";
+    else if (email.includes("flixtrain") || email === "flx") demoRole = "evu-bidding";
+    else if (email.includes("tuev") || email.includes("wtu") || email.includes("inspektor")) demoRole = "wtu-inspector";
+    else if (email.includes("db") || email.includes("bahn") || email.includes("dispatch")) demoRole = "evu-publishing";
+    if (!demoRole || data.password !== "password123") {
+      setAlert("invalid");
+      setIsLoading(false);
+      return;
     }
 
-    // Set session cookies (mock auth)
+    // UI-only: keep the selected demo identity pending until the OTP UI is completed.
     // eslint-disable-next-line react-hooks/immutability
-    document.cookie = `demo-session=active;path=/;max-age=${data.rememberSession ? 28800 : 3600}`;
+    document.cookie = `demo-pending-role=${demoRole};path=/;max-age=300`;
     // eslint-disable-next-line react-hooks/immutability
-    document.cookie = `demo-role=${demoRole};path=/;max-age=${data.rememberSession ? 28800 : 3600}`;
+    document.cookie = `demo-remember=${data.rememberSession ? "true" : "false"};path=/;max-age=300`;
 
     // Success — proceed to 2FA
     router.push("/login/two-factor");

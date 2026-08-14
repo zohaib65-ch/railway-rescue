@@ -18,8 +18,11 @@ const inquirySchema = z.object({
   email: z.string().email("Valid email is required"),
   phone: z.string().min(6, "Phone number is required"),
   cargoType: z.string().min(1, "Cargo type is required"),
+  cargoVolume: z.coerce.number().positive("Cargo volume must be greater than 0"),
+  cargoWeight: z.coerce.number().positive("Cargo weight must be greater than 0"),
   originStation: z.string().min(1, "Origin station is required"),
   destinationStation: z.string().min(1, "Destination station is required"),
+  desiredExecutionDate: z.string().min(1, "Desired execution date is required"),
   additionalDetails: z.string().optional(),
 });
 
@@ -78,6 +81,18 @@ export function FreightInquiryPage() {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
+                <Label htmlFor="cargoVolume">Cargo Volume (m³) *</Label>
+                <Input id="cargoVolume" type="number" min="0" step="0.1" placeholder="e.g. 120" {...register("cargoVolume", { valueAsNumber: true })} />
+                {errors.cargoVolume && <p className="text-xs text-destructive">{errors.cargoVolume.message}</p>}
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="cargoWeight">Cargo Weight (tonnes) *</Label>
+                <Input id="cargoWeight" type="number" min="0" step="0.1" placeholder="e.g. 480" {...register("cargoWeight", { valueAsNumber: true })} />
+                {errors.cargoWeight && <p className="text-xs text-destructive">{errors.cargoWeight.message}</p>}
+              </div>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
                 <Label htmlFor="email">Email *</Label>
                 <Input id="email" type="email" {...register("email")} />
                 {errors.email && <p className="text-xs text-destructive">{errors.email.message}</p>}
@@ -87,6 +102,11 @@ export function FreightInquiryPage() {
                 <Input id="phone" type="tel" {...register("phone")} placeholder="+49 123 456 7890" />
                 {errors.phone && <p className="text-xs text-destructive">{errors.phone.message}</p>}
               </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="desiredExecutionDate">Desired Execution Date *</Label>
+              <Input id="desiredExecutionDate" type="date" min={new Date().toISOString().slice(0, 10)} {...register("desiredExecutionDate")} />
+              {errors.desiredExecutionDate && <p className="text-xs text-destructive">{errors.desiredExecutionDate.message}</p>}
             </div>
             <div className="space-y-2">
               <Label>Cargo Type *</Label>

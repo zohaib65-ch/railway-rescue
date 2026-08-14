@@ -54,13 +54,13 @@ export function FilterBar({
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-[#f8fafc] p-3 shadow-sm">
-      <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1.5">
+    <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-[#f8fafc] p-3 shadow-sm lg:flex-row lg:flex-wrap lg:items-center">
+      <div className="flex w-full items-center justify-between gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1.5 sm:w-auto sm:justify-start">
         <Calendar className="mr-1 h-4 w-4 text-slate-500" />
         <Button variant="ghost" size="icon" className="h-7 w-7 text-slate-600 hover:bg-slate-100" onClick={prevDay} aria-label="Previous day">
           <ChevronLeft className="h-4 w-4" />
         </Button>
-        <span className="min-w-[140px] text-center text-sm font-medium text-slate-700">{dateStr}</span>
+        <span className="min-w-[120px] text-center text-sm font-medium text-slate-700 sm:min-w-[140px]">{dateStr}</span>
         <Button variant="ghost" size="icon" className="h-7 w-7 text-slate-600 hover:bg-slate-100" onClick={nextDay} aria-label="Next day">
           <ChevronRight className="h-4 w-4" />
         </Button>
@@ -68,14 +68,14 @@ export function FilterBar({
 
       <div className="h-6 w-px bg-slate-200 hidden sm:block" />
 
-      <div className="flex items-center gap-1.5">
+      <div className="flex w-full items-center gap-1.5 overflow-x-auto pb-1 lg:w-auto lg:overflow-visible lg:pb-0">
         <span className="hidden text-xs font-medium text-slate-500 md:inline">Region:</span>
         {Object.values(Region).map((region) => (
           <button
             key={region}
             onClick={() => toggleRegion(region)}
             className={cn(
-              "rounded-md border px-2.5 py-1 text-xs font-medium transition-colors",
+              "shrink-0 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors",
               selectedRegions.includes(region)
                 ? "border-[#2b79ff]/40 bg-[#dfeeff] text-[#175ad0]"
                 : "border-transparent bg-transparent text-slate-600 hover:bg-slate-100"
@@ -88,14 +88,14 @@ export function FilterBar({
 
       <div className="h-6 w-px bg-slate-200 hidden sm:block" />
 
-      <div className="flex items-center gap-1.5">
+      <div className="flex w-full items-center gap-1.5 overflow-x-auto pb-1 lg:w-auto lg:overflow-visible lg:pb-0">
         <span className="hidden text-xs font-medium text-slate-500 md:inline">Traction:</span>
         {Object.values(TractionType).map((traction) => (
           <button
             key={traction}
             onClick={() => toggleTraction(traction)}
             className={cn(
-              "rounded-md border px-2.5 py-1 text-xs font-medium transition-colors",
+              "shrink-0 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors",
               selectedTraction === traction
                 ? "border-[#2b79ff]/40 bg-[#dfeeff] text-[#175ad0]"
                 : "border-transparent bg-transparent text-slate-600 hover:bg-slate-100"

@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowLeft, MapPin, Clock, Weight, Train as TrainIcon, Lock, Euro, Loader2, CheckCircle, AlertTriangle, Timer, Gavel } from "lucide-react";
+import { ArrowLeft, MapPin, Clock, Weight, Train as TrainIcon, Lock, Euro, Loader2, CheckCircle, AlertTriangle, Timer, Gavel, XCircle, Plus } from "lucide-react";
 import { MOCK_TRAIN_REQUESTS } from "@/lib/data/trains";
 import { MOCK_BIDS, type Bid } from "@/lib/data/bids";
 import { BidStatus, TrainRequestStatus } from "@/lib/constants/status";
@@ -18,6 +18,8 @@ import { StatusBadge } from "@/components/status/status-badge";
 import { PageHeader } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { formatCurrency } from "@/lib/utils";
+import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 /**
  * 10-minute concurrency countdown timer
@@ -63,6 +65,9 @@ export function BidsView() {
   const [bids, setBids] = useState<Bid[]>(trainBids);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [bidSubmitted, setBidSubmitted] = useState(false);
+  const [bidDrawerOpen, setBidDrawerOpen] = useState(false);
+  const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
+  const [cancelled, setCancelled] = useState(false);
   const [acceptedBidId, setAcceptedBidId] = useState<string | null>(null);
   const [bidCounter, setBidCounter] = useState(1000);
 
@@ -109,8 +114,17 @@ export function BidsView() {
     );
   };
 
+  const handleRejectBid = (bidId: string) => {
+    setBids((prev) => prev.map((bid) => bid.id === bidId ? { ...bid, status: BidStatus.REJECTED } : bid));
+  };
+
+  const closeBidDrawer = () => {
+    setBidDrawerOpen(false);
+    setBidSubmitted(false);
+  };
+
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
+    <div className="space-y-6 p-6">
       <PageHeader
         title={`${train.trainNumber} — Bids`}
         description={`${train.stationName} → ${train.destinationStation}`}
@@ -128,7 +142,7 @@ export function BidsView() {
       {/* Train Summary */}
       <Card>
         <CardContent className="p-4">
-          <div className="flex items-start justify-between mb-3">
+          <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted">
                 <TrainIcon className="h-5 w-5 text-muted-foreground" />
@@ -138,9 +152,9 @@ export function BidsView() {
                 <p className="text-xs text-muted-foreground font-mono">{train.locomotiveClass} • {train.traction}</p>
               </div>
             </div>
-            <StatusBadge status={acceptedBidId ? TrainRequestStatus.IN_RESERVATION : train.status} />
+            <StatusBadge status={cancelled ? TrainRequestStatus.CANCELLED : acceptedBidId ? TrainRequestStatus.IN_RESERVATION : train.status} />
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
+          <div className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2 lg:grid-cols-4">
             <div className="flex items-center gap-1.5 text-muted-foreground">
               <MapPin className="h-3.5 w-3.5" />
               <span>{train.stationName} ({train.operatingPoint})</span>
@@ -182,7 +196,7 @@ export function BidsView() {
                     : ""
                 }>
                   <CardContent className="p-4">
-                    <div className="flex items-start justify-between mb-3">
+                    <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
                       <div>
                         <p className="font-semibold">{bid.bidderCompany}</p>
                         <p className="text-xs text-muted-foreground font-mono">EVU: {bid.bidderEvuCode} • {bid.id}</p>
@@ -193,7 +207,7 @@ export function BidsView() {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3 text-sm mb-3">
+                    <div className="mb-3 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
                       <div>
                         <p className="text-xs text-muted-foreground">Locomotive</p>
                         <p className="font-medium">{bid.locomotiveDetails}</p>
@@ -204,12 +218,12 @@ export function BidsView() {
                       </div>
                     </div>
 
-                    {bid.status === BidStatus.PENDING && !acceptedBidId && (
-                      <div className="flex gap-2">
+                    {bid.status === BidStatus.PENDING && !acceptedBidId && !cancelled && (
+                      <div className="flex flex-col gap-2 sm:flex-row">
                         <Button size="sm" className="flex-1" onClick={() => handleAcceptBid(bid.id)}>
                           <CheckCircle className="h-4 w-4 mr-1" /> Accept Offer
                         </Button>
-                        <Button size="sm" variant="outline" className="flex-1 text-destructive">
+                        <Button size="sm" variant="outline" className="flex-1 text-destructive" onClick={() => handleRejectBid(bid.id)}>
                           Reject
                         </Button>
                       </div>
@@ -228,7 +242,7 @@ export function BidsView() {
           )}
         </div>
 
-        {/* Place Bid Form (right) */}
+        {/* Bid action panel */}
         <div className="lg:col-span-2">
           <Card>
             <CardHeader>
@@ -238,64 +252,12 @@ export function BidsView() {
               </CardTitle>
               <CardDescription>Submit your bid to take over this stranded train.</CardDescription>
             </CardHeader>
-            <CardContent>
-              {bidSubmitted ? (
-                <div className="text-center py-6">
-                  <div className="flex justify-center mb-3">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-success/10">
-                      <CheckCircle className="h-6 w-6 text-success" />
-                    </div>
-                  </div>
-                  <p className="font-semibold mb-1">Bid Submitted</p>
-                  <p className="text-sm text-muted-foreground mb-4">
-                    The publishing EVU will review your offer.
-                  </p>
-                  <Button variant="outline" size="sm" onClick={() => setBidSubmitted(false)}>
-                    Submit Another
-                  </Button>
-                </div>
-              ) : (
-                <form onSubmit={handleSubmit(onSubmitBid)} className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="priceOffer">Price Offer (€) *</Label>
-                    <Input
-                      id="priceOffer"
-                      type="number"
-                      placeholder="e.g. 3500"
-                      {...register("priceOffer", { valueAsNumber: true })}
-                    />
-                    {errors.priceOffer && <p className="text-xs text-destructive">{errors.priceOffer.message}</p>}
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="locomotiveDetails">Available Locomotive Details *</Label>
-                    <Textarea
-                      id="locomotiveDetails"
-                      rows={3}
-                      placeholder="e.g. BR 193 Vectron, available at Hamburg depot"
-                      {...register("locomotiveDetails")}
-                    />
-                    {errors.locomotiveDetails && <p className="text-xs text-destructive">{errors.locomotiveDetails.message}</p>}
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="driverEta">Driver ETA *</Label>
-                    <Input
-                      id="driverEta"
-                      placeholder="e.g. 45 minutes"
-                      {...register("driverEta")}
-                    />
-                    {errors.driverEta && <p className="text-xs text-destructive">{errors.driverEta.message}</p>}
-                  </div>
-                  <Button type="submit" className="w-full" disabled={isSubmitting}>
-                    {isSubmitting ? (
-                      <span className="flex items-center gap-2">
-                        <Loader2 className="h-4 w-4 animate-spin" /> Submitting...
-                      </span>
-                    ) : (
-                      "Submit Bid"
-                    )}
-                  </Button>
-                </form>
-              )}
+            <CardContent className="space-y-3">
+              <p className="text-sm text-muted-foreground">Open the structured offer sheet to provide price, locomotive and driver availability.</p>
+              <Button className="w-full" onClick={() => setBidDrawerOpen(true)} disabled={cancelled || !!acceptedBidId}>
+                <Plus className="mr-1 h-4 w-4" /> Place takeover bid
+              </Button>
+              {bidSubmitted && <p className="rounded-md bg-success/10 px-3 py-2 text-sm text-success">Your bid was submitted for review.</p>}
             </CardContent>
           </Card>
 
@@ -309,7 +271,7 @@ export function BidsView() {
                   <p className="text-xs text-muted-foreground mt-1">
                     Cancellation is irreversible and will notify all bidders.
                   </p>
-                  <Button variant="destructive" size="sm" className="mt-3">
+                  <Button variant="destructive" size="sm" className="mt-3" disabled={cancelled} onClick={() => setCancelDialogOpen(true)}>
                     Cancel Request
                   </Button>
                 </div>
@@ -318,6 +280,29 @@ export function BidsView() {
           </Card>
         </div>
       </div>
+
+      <Sheet open={bidDrawerOpen} onOpenChange={setBidDrawerOpen}>
+        <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-lg">
+          <SheetHeader>
+            <SheetTitle className="flex items-center gap-2"><Euro className="h-5 w-5 text-primary" /> Place takeover bid</SheetTitle>
+            <SheetDescription>Offer for {train.trainNumber}. The publisher will receive your commercial and operational details.</SheetDescription>
+          </SheetHeader>
+          <form onSubmit={handleSubmit(onSubmitBid)} className="mt-6 space-y-5">
+            <div className="rounded-lg border bg-muted/40 p-3 text-sm"><p className="font-medium">{train.stationName} → {train.destinationStation}</p><p className="mt-1 text-xs text-muted-foreground">{train.totalWeight}t · {train.numberOfWagons} wagons · {train.locomotiveClass}</p></div>
+            <div className="space-y-2"><Label htmlFor="priceOffer">Price offer (€) *</Label><Input id="priceOffer" type="number" placeholder="e.g. 3500" {...register("priceOffer", { valueAsNumber: true })} />{errors.priceOffer && <p className="text-xs text-destructive">{errors.priceOffer.message}</p>}</div>
+            <div className="space-y-2"><Label htmlFor="locomotiveDetails">Available locomotive details *</Label><Textarea id="locomotiveDetails" rows={4} placeholder="Class, location, power and availability" {...register("locomotiveDetails")} />{errors.locomotiveDetails && <p className="text-xs text-destructive">{errors.locomotiveDetails.message}</p>}</div>
+            <div className="space-y-2"><Label htmlFor="driverEta">Driver ETA *</Label><Input id="driverEta" placeholder="e.g. 45 minutes" {...register("driverEta")} />{errors.driverEta && <p className="text-xs text-destructive">{errors.driverEta.message}</p>}</div>
+            <SheetFooter className="pt-2"><Button type="button" variant="outline" onClick={closeBidDrawer}>Discard</Button><Button type="submit" disabled={isSubmitting}>{isSubmitting ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Submitting</> : "Submit bid"}</Button></SheetFooter>
+          </form>
+        </SheetContent>
+      </Sheet>
+
+      <Dialog open={cancelDialogOpen} onOpenChange={setCancelDialogOpen}>
+        <DialogContent>
+          <DialogHeader><DialogTitle className="flex items-center gap-2"><AlertTriangle className="h-5 w-5 text-destructive" /> Cancel train request?</DialogTitle><DialogDescription>This will close {train.trainNumber}, reject any pending offers and notify all bidders. This cannot be undone.</DialogDescription></DialogHeader>
+          <DialogFooter><Button variant="outline" onClick={() => setCancelDialogOpen(false)}>Keep request</Button><Button variant="destructive" onClick={() => { setCancelled(true); setCancelDialogOpen(false); }}><XCircle className="mr-1 h-4 w-4" /> Cancel request</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

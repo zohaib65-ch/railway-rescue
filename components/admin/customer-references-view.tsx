@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Search, Lock, Eye, Shield } from "lucide-react";
+import { Search, Lock, Eye, Shield, History, FileCheck } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 interface CustomerReference {
   trainRequestId: string;
@@ -26,6 +28,9 @@ const MOCK_REFERENCES: CustomerReference[] = [
 export function CustomerReferencesView() {
   const [searchQuery, setSearchQuery] = useState("");
   const [revealedRefs, setRevealedRefs] = useState<Set<string>>(new Set());
+  const [accessRequest, setAccessRequest] = useState<CustomerReference | null>(null);
+  const [accessReason, setAccessReason] = useState("");
+  const [auditTrail, setAuditTrail] = useState<string[]>([]);
 
   const filtered = MOCK_REFERENCES.filter((r) => {
     if (!searchQuery) return true;
@@ -45,9 +50,19 @@ export function CustomerReferencesView() {
       return next;
     });
   };
+  const requestReveal = (reference: CustomerReference) => {
+    if (revealedRefs.has(reference.trainRequestId)) toggleReveal(reference.trainRequestId);
+    else { setAccessRequest(reference); setAccessReason(""); }
+  };
+  const confirmReveal = () => {
+    if (!accessRequest || accessReason.trim().length < 8) return;
+    toggleReveal(accessRequest.trainRequestId);
+    setAuditTrail((trail) => [`${new Date().toLocaleString("de-DE")} — ${accessRequest.trainRequestId} accessed: ${accessReason.trim()}`, ...trail]);
+    setAccessRequest(null);
+  };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 p-6">
       <PageHeader title="Customer Reference Compliance Audit" description="Restricted access — Admin only" />
 
       {/* Warning banner */}
@@ -63,14 +78,16 @@ export function CustomerReferencesView() {
         </CardContent>
       </Card>
 
+      {auditTrail.length > 0 && <Card><CardContent className="p-4"><div className="mb-3 flex items-center gap-2"><History className="h-4 w-4 text-primary" /><p className="text-sm font-semibold">Access session audit trail</p></div><div className="space-y-2">{auditTrail.map((entry) => <p key={entry} className="rounded bg-muted px-3 py-2 font-mono text-xs text-muted-foreground">{entry}</p>)}</div></CardContent></Card>}
+
       {/* Search */}
       <div className="relative max-w-md">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input placeholder="Search by train number or company..." className="pl-10" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
       </div>
 
-      {/* Table */}
-      <Card>
+      {/* Desktop table */}
+      <Card className="hidden md:block">
         <Table>
           <TableHeader>
             <TableRow>
@@ -99,7 +116,7 @@ export function CustomerReferencesView() {
                   )}
                 </TableCell>
                 <TableCell className="text-right">
-                  <Button size="sm" variant="ghost" className="text-warning" onClick={() => toggleReveal(ref.trainRequestId)}>
+                  <Button size="sm" variant="ghost" className="text-warning" onClick={() => requestReveal(ref)}>
                     <Eye className="h-4 w-4 mr-1" />
                     {revealedRefs.has(ref.trainRequestId) ? "Hide" : "Reveal"}
                   </Button>
@@ -109,6 +126,47 @@ export function CustomerReferencesView() {
           </TableBody>
         </Table>
       </Card>
+
+      {/* Mobile cards */}
+      <div className="space-y-3 md:hidden">
+        {filtered.map((ref) => (
+          <Card key={ref.trainRequestId}>
+            <CardContent className="space-y-3 p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-sm font-semibold">{ref.trainNumber}</p>
+                  <p className="text-xs text-muted-foreground">{ref.trainRequestId}</p>
+                </div>
+                <Button size="sm" variant="ghost" className="text-warning" onClick={() => requestReveal(ref)}>
+                  <Eye className="h-4 w-4 mr-1" />
+                  {revealedRefs.has(ref.trainRequestId) ? "Hide" : "Reveal"}
+                </Button>
+              </div>
+              <div className="text-xs text-muted-foreground">
+                <p>Publisher: {ref.publisherCompany}</p>
+                <p>Assigned To: {ref.assignedTo || "-"}</p>
+              </div>
+              <div>
+                {revealedRefs.has(ref.trainRequestId) ? (
+                  <code className="rounded bg-warning/10 px-2 py-1 font-mono text-xs text-warning">{ref.reference}</code>
+                ) : (
+                  <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                    <Lock className="h-3 w-3" /> ••••••••••
+                  </span>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      <Dialog open={!!accessRequest} onOpenChange={() => setAccessRequest(null)}>
+        <DialogContent>
+          <DialogHeader><DialogTitle className="flex items-center gap-2"><FileCheck className="h-5 w-5 text-warning" /> Record compliance access</DialogTitle><DialogDescription>Provide the audit purpose before revealing the customer reference for {accessRequest?.trainNumber}. This action is recorded.</DialogDescription></DialogHeader>
+          <div className="space-y-2"><label htmlFor="accessReason" className="text-sm font-medium">Audit purpose *</label><Textarea id="accessReason" value={accessReason} onChange={(event) => setAccessReason(event.target.value)} placeholder="e.g. Incident review case INC-2481" /><p className="text-xs text-muted-foreground">At least 8 characters are required.</p></div>
+          <DialogFooter><Button variant="outline" onClick={() => setAccessRequest(null)}>Cancel</Button><Button disabled={accessReason.trim().length < 8} onClick={confirmReveal}><Eye className="mr-1 h-4 w-4" /> Record & reveal</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

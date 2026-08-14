@@ -68,16 +68,27 @@ export function TwoFactorPage() {
     setIsLoading(true);
     setError(null);
 
-    // Simulate server verification
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-
-    if (codeString === "000000") {
-      setError("Invalid verification code. Please try again.");
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    const getCookie = (name: string) => document.cookie.split("; ").find((item) => item.startsWith(`${name}=`))?.split("=")[1];
+    const pendingRole = getCookie("demo-pending-role");
+    if (codeString === "000000" || !pendingRole) {
+      setError(pendingRole ? "Invalid verification code. Please try again." : "Your login session has expired. Please sign in again.");
       setIsLoading(false);
       setCode(Array(6).fill(""));
       inputRefs.current[0]?.focus();
       return;
     }
+
+    const remember = getCookie("demo-remember") === "true";
+    const maxAge = remember ? 28800 : 3600;
+    // eslint-disable-next-line react-hooks/immutability
+    document.cookie = `demo-session=active;path=/;max-age=${maxAge}`;
+    // eslint-disable-next-line react-hooks/immutability
+    document.cookie = `demo-role=${pendingRole};path=/;max-age=${maxAge}`;
+    // eslint-disable-next-line react-hooks/immutability
+    document.cookie = "demo-pending-role=;path=/;max-age=0";
+    // eslint-disable-next-line react-hooks/immutability
+    document.cookie = "demo-remember=;path=/;max-age=0";
 
     // Success — redirect to dashboard
     router.push("/app/dashboard");
