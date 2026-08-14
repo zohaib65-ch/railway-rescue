@@ -1,6 +1,9 @@
+"use client";
+
 import { Badge } from "@/components/ui/badge";
 import { TrainRequestStatus, BidStatus, RegistrationStatus, TechnicalServiceStatus } from "@/lib/constants/status";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/components/i18n/locale-provider";
 
 type StatusType = TrainRequestStatus | BidStatus | RegistrationStatus | TechnicalServiceStatus | string;
 
@@ -38,42 +41,43 @@ const getStatusVariant = (status: StatusType): "available" | "reservation" | "as
   return "secondary";
 };
 
-const getStatusLabel = (status: StatusType): string => {
+const getStatusLabelKey = (status: StatusType): string => {
   // Train Request
-  if (status === TrainRequestStatus.AVAILABLE) return "Available";
-  if (status === TrainRequestStatus.IN_RESERVATION) return "In Reservation";
-  if (status === TrainRequestStatus.ASSIGNED) return "Assigned";
-  if (status === TrainRequestStatus.CANCELLED) return "Cancelled";
-  if (status === TrainRequestStatus.COMPLETED) return "Completed";
+  if (status === TrainRequestStatus.AVAILABLE) return "status.available";
+  if (status === TrainRequestStatus.IN_RESERVATION) return "status.reservation";
+  if (status === TrainRequestStatus.ASSIGNED) return "status.assigned";
+  if (status === TrainRequestStatus.CANCELLED) return "status.cancelled";
+  if (status === TrainRequestStatus.COMPLETED) return "status.completed";
 
   // Bid
-  if (status === BidStatus.PENDING) return "Pending";
-  if (status === BidStatus.ACCEPTED) return "Accepted";
-  if (status === BidStatus.REJECTED) return "Rejected";
-  if (status === BidStatus.EXPIRED) return "Expired";
+  if (status === BidStatus.PENDING) return "status.pending";
+  if (status === BidStatus.ACCEPTED) return "status.accepted";
+  if (status === BidStatus.REJECTED) return "status.rejected";
+  if (status === BidStatus.EXPIRED) return "status.expired";
 
   // Registration
-  if (status === RegistrationStatus.PENDING) return "Pending Review";
-  if (status === RegistrationStatus.APPROVED) return "Approved";
-  if (status === RegistrationStatus.REJECTED) return "Rejected";
+  if (status === RegistrationStatus.PENDING) return "status.pendingReview";
+  if (status === RegistrationStatus.APPROVED) return "status.approved";
+  if (status === RegistrationStatus.REJECTED) return "status.rejected";
 
   // Technical Service
-  if (status === TechnicalServiceStatus.OPEN) return "Open";
-  if (status === TechnicalServiceStatus.OFFER_SUBMITTED) return "Offer Submitted";
-  if (status === TechnicalServiceStatus.ACCEPTED) return "Accepted";
-  if (status === TechnicalServiceStatus.DISPATCHED) return "Dispatched";
-  if (status === TechnicalServiceStatus.COMPLETED) return "Completed";
+  if (status === TechnicalServiceStatus.OPEN) return "status.open";
+  if (status === TechnicalServiceStatus.OFFER_SUBMITTED) return "status.offerSubmitted";
+  if (status === TechnicalServiceStatus.ACCEPTED) return "status.accepted";
+  if (status === TechnicalServiceStatus.DISPATCHED) return "status.dispatched";
+  if (status === TechnicalServiceStatus.COMPLETED) return "status.completed";
 
   return String(status);
 };
 
 export function StatusBadge({ status, className }: StatusBadgeProps) {
+  const { tr } = useTranslation();
   const variant = getStatusVariant(status);
-  const label = getStatusLabel(status);
+  const label = getStatusLabelKey(status);
 
   return (
     <Badge variant={variant} className={cn("text-xs font-mono uppercase tracking-wide", className)}>
-      {label}
+      {tr(label)}
     </Badge>
   );
 }

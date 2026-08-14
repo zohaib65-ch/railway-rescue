@@ -16,11 +16,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatCurrency } from "@/lib/utils";
+import { usePlatformFilters } from "@/components/layout/platform-filters-provider";
+import { useTranslation } from "@/components/i18n/locale-provider";
 
 export function DashboardView() {
-  const [selectedDate, setSelectedDate] = useState(new Date());
-  const [selectedRegions, setSelectedRegions] = useState<string[]>([]);
-  const [selectedTraction, setSelectedTraction] = useState<string | null>(null);
+  const { tr } = useTranslation();
+  const { date: selectedDate, setDate: setSelectedDate, regions: selectedRegions, setRegions: setSelectedRegions, traction: selectedTraction, setTraction: setSelectedTraction, requestFilter } = usePlatformFilters();
   const [selectedTrainId, setSelectedTrainId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -42,6 +43,9 @@ export function DashboardView() {
         if (!matchesRegion) return false;
       }
       if (selectedTraction && train.traction !== selectedTraction) return false;
+      if (requestFilter === "takeover" && ![TrainRequestStatus.AVAILABLE, TrainRequestStatus.IN_RESERVATION].includes(train.status)) return false;
+      if (requestFilter === "assigned" && train.status !== TrainRequestStatus.ASSIGNED) return false;
+      if (requestFilter === "service" && train.status !== TrainRequestStatus.AVAILABLE) return false;
       if (searchQuery) {
         const q = searchQuery.toLowerCase();
         return (
@@ -53,7 +57,7 @@ export function DashboardView() {
       }
       return true;
     });
-  }, [selectedRegions, selectedTraction, searchQuery]);
+  }, [selectedRegions, selectedTraction, searchQuery, requestFilter]);
 
   const selectedTrain = filteredTrains.find((t) => t.id === selectedTrainId);
   const trainBids = selectedTrain ? MOCK_BIDS.filter((b) => b.trainRequestId === selectedTrain.id) : [];
@@ -67,37 +71,37 @@ export function DashboardView() {
     <div className="space-y-5 bg-[#edf1f5] p-4 sm:p-5 lg:p-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <PageHeader
-          title="Germany railway network overview and stranded train marketplace"
+          title={tr("dashboard.title")}
           description=""
         />
         <Link href="/app/trains/new">
           <Button size="sm" className="w-full rounded-md bg-[#2b79ff] text-white hover:bg-[#1f69ea] sm:w-auto">
             <Plus className="h-4 w-4" />
-            Publish Request
+            {tr("dashboard.publish")}
           </Button>
         </Link>
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <div className="rounded-xl border border-slate-200 bg-[#0f1d2e] px-4 py-3 text-slate-100 shadow-sm">
-          <p className="text-xs font-medium text-slate-300">Total Active</p>
+          <p className="text-xs font-medium text-slate-300">{tr("dashboard.total")}</p>
           <p className="mt-2 text-3xl font-bold">{MOCK_TRAIN_REQUESTS.length}</p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-[#0f1d2e] px-4 py-3 text-slate-100 shadow-sm">
           <p className="flex items-center gap-2 text-xs font-medium text-slate-300">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#ef4444]" /> Available
+            <span className="h-2.5 w-2.5 rounded-full bg-[#ef4444]" /> {tr("status.available")}
           </p>
           <p className="mt-2 text-3xl font-bold text-red-400">{availableCount}</p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-[#0f1d2e] px-4 py-3 text-slate-100 shadow-sm">
           <p className="flex items-center gap-2 text-xs font-medium text-slate-300">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#f59e0b]" /> In Reservation
+            <span className="h-2.5 w-2.5 rounded-full bg-[#f59e0b]" /> {tr("status.reservation")}
           </p>
           <p className="mt-2 text-3xl font-bold text-orange-400">{reservationCount}</p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-[#0f1d2e] px-4 py-3 text-slate-100 shadow-sm">
           <p className="flex items-center gap-2 text-xs font-medium text-slate-300">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#22c55e]" /> Assigned
+            <span className="h-2.5 w-2.5 rounded-full bg-[#22c55e]" /> {tr("status.assigned")}
           </p>
           <p className="mt-2 text-3xl font-bold text-emerald-400">{assignedCount}</p>
         </div>
@@ -120,7 +124,7 @@ export function DashboardView() {
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Search trains..."
+              placeholder={tr("dashboard.search")}
               className="pl-10"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -132,12 +136,12 @@ export function DashboardView() {
             {filteredTrains.length === 0 ? (
               <EmptyState
                 icon={TrainIcon}
-                title="No trains found"
+                title={tr("dashboard.noTrains")}
                 description="No stranded trains match your filters."
                 action={
                   selectedRegions.length > 0 || selectedTraction
                     ? {
-                        label: "Clear Filters",
+                        label: tr("dashboard.clearFilters"),
                         onClick: () => {
                           setSelectedRegions([]);
                           setSelectedTraction(null);
@@ -174,34 +178,34 @@ export function DashboardView() {
             <Card>
               <CardHeader className="pb-3">
                 <div className="flex items-center justify-between">
-                  <CardTitle className="text-base">{selectedTrain.trainNumber} — Details</CardTitle>
+                  <CardTitle className="text-base">{tr("dashboard.details", { train: selectedTrain.trainNumber })}</CardTitle>
                   <StatusBadge status={selectedTrain.status} />
                 </div>
               </CardHeader>
               <CardContent>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
                   <div>
-                    <p className="text-xs text-muted-foreground">Location</p>
+                    <p className="text-xs text-muted-foreground">{tr("dashboard.location")}</p>
                     <p className="font-medium">{selectedTrain.stationName}</p>
                   </div>
                   <div>
-                    <p className="text-xs text-muted-foreground">Locomotive</p>
+                    <p className="text-xs text-muted-foreground">{tr("dashboard.locomotive")}</p>
                     <p className="font-medium">{selectedTrain.locomotiveClass}</p>
                   </div>
                   <div>
-                    <p className="text-xs text-muted-foreground">Traction</p>
+                    <p className="text-xs text-muted-foreground">{tr("filter.traction")}</p>
                     <p className="font-medium">{selectedTrain.traction}</p>
                   </div>
                   <div>
-                    <p className="text-xs text-muted-foreground">Destination</p>
+                    <p className="text-xs text-muted-foreground">{tr("dashboard.destination")}</p>
                     <p className="font-medium">{selectedTrain.destinationStation}</p>
                   </div>
                   <div>
-                    <p className="text-xs text-muted-foreground">Weight</p>
+                    <p className="text-xs text-muted-foreground">{tr("dashboard.weight")}</p>
                     <p className="font-medium">{selectedTrain.totalWeight}t</p>
                   </div>
                   <div>
-                    <p className="text-xs text-muted-foreground">Wagons</p>
+                    <p className="text-xs text-muted-foreground">{tr("dashboard.wagons")}</p>
                     <p className="font-medium">{selectedTrain.numberOfWagons}</p>
                   </div>
                 </div>
@@ -209,13 +213,13 @@ export function DashboardView() {
                 {/* Bids preview */}
                 {trainBids.length > 0 && (
                   <div className="mt-4 pt-4 border-t border-border">
-                    <p className="text-xs font-semibold text-muted-foreground mb-2">INCOMING BIDS ({trainBids.length})</p>
+                    <p className="text-xs font-semibold text-muted-foreground mb-2">{tr("dashboard.incomingBids", { count: trainBids.length })}</p>
                     <div className="space-y-2">
                       {trainBids.slice(0, 3).map((bid) => (
                         <div key={bid.id} className="flex flex-wrap items-center justify-between gap-2 text-sm rounded-md bg-muted/50 px-3 py-2">
                           <div className="min-w-0">
                             <p className="font-medium">{bid.bidderCompany}</p>
-                            <p className="text-xs text-muted-foreground">ETA: {bid.driverEta}</p>
+                            <p className="text-xs text-muted-foreground">{tr("dashboard.eta", { eta: bid.driverEta })}</p>
                           </div>
                           <p className="font-bold text-primary">{formatCurrency(bid.priceOffer)}</p>
                         </div>
@@ -223,7 +227,7 @@ export function DashboardView() {
                     </div>
                     <Link href={`/app/trains/${selectedTrain.id}/bids`}>
                       <Button variant="outline" size="sm" className="w-full mt-2">
-                        View All Bids
+                        {tr("dashboard.viewBids")}
                       </Button>
                     </Link>
                   </div>
@@ -232,10 +236,10 @@ export function DashboardView() {
                 {/* Actions */}
                 <div className="mt-4 flex flex-col gap-2 sm:flex-row">
                   <Link href={`/app/trains/${selectedTrain.id}/bids`} className="flex-1">
-                    <Button size="sm" className="w-full">Place Takeover Bid</Button>
+                    <Button size="sm" className="w-full">{tr("dashboard.placeBid")}</Button>
                   </Link>
                   <Link href={`/app/technical-services?train=${selectedTrain.id}`} className="sm:w-auto">
-                    <Button variant="outline" size="sm" className="w-full">Request Service</Button>
+                    <Button variant="outline" size="sm" className="w-full">{tr("dashboard.requestService")}</Button>
                   </Link>
                 </div>
               </CardContent>

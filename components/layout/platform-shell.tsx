@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Topbar } from "@/components/layout/topbar";
 import { MobileNav } from "@/components/layout/mobile-nav";
+import { PlatformFiltersProvider } from "@/components/layout/platform-filters-provider";
 import { Role } from "@/lib/auth/types";
 
 interface PlatformShellProps {
@@ -17,6 +18,7 @@ export function PlatformShell({ children, userName, userRole, companyName }: Pla
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   return (
+    <PlatformFiltersProvider>
     <div className="flex h-screen overflow-hidden bg-[#eef1f4] text-slate-900">
       <Sidebar userRole={userRole} userName={userName} companyName={companyName} />
       <MobileNav
@@ -37,5 +39,6 @@ export function PlatformShell({ children, userName, userRole, companyName }: Pla
         </main>
       </div>
     </div>
+    </PlatformFiltersProvider>
   );
 }

@@ -5,8 +5,10 @@ import { useRouter } from "next/navigation";
 import { ShieldCheck, AlertCircle, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { useTranslation } from "@/components/i18n/locale-provider";
 
 export function TwoFactorPage() {
+  const { tr } = useTranslation();
   const router = useRouter();
   const [code, setCode] = useState<string[]>(Array(6).fill(""));
   const [isLoading, setIsLoading] = useState(false);
@@ -72,7 +74,7 @@ export function TwoFactorPage() {
     const getCookie = (name: string) => document.cookie.split("; ").find((item) => item.startsWith(`${name}=`))?.split("=")[1];
     const pendingRole = getCookie("demo-pending-role");
     if (codeString === "000000" || !pendingRole) {
-      setError(pendingRole ? "Invalid verification code. Please try again." : "Your login session has expired. Please sign in again.");
+      setError(pendingRole ? tr("auth.2fa.invalid") : tr("auth.2fa.expired"));
       setIsLoading(false);
       setCode(Array(6).fill(""));
       inputRefs.current[0]?.focus();
@@ -103,9 +105,9 @@ export function TwoFactorPage() {
               <ShieldCheck className="h-7 w-7 text-primary-foreground" />
             </div>
           </div>
-          <h1 className="text-xl font-bold tracking-tight">Two-Factor Authentication</h1>
+          <h1 className="text-xl font-bold tracking-tight">{tr("auth.2fa.title")}</h1>
           <p className="text-sm text-muted-foreground mt-2">
-            Enter the 6-digit code from your authenticator app
+            {tr("auth.2fa.subtitle")}
           </p>
         </CardHeader>
 
@@ -132,7 +134,7 @@ export function TwoFactorPage() {
                 onKeyDown={(e) => handleKeyDown(index, e)}
                 disabled={isLoading}
                 className="h-14 w-11 sm:w-12 rounded-lg border border-border bg-input text-center text-xl font-mono font-bold text-foreground focus:border-primary focus:ring-2 focus:ring-ring focus:outline-none disabled:opacity-50 transition-colors"
-                aria-label={`Digit ${index + 1}`}
+                aria-label={`${tr("auth.2fa.title")} ${index + 1}`}
               />
             ))}
           </div>
@@ -146,15 +148,15 @@ export function TwoFactorPage() {
             {isLoading ? (
               <span className="flex items-center gap-2">
                 <Loader2 className="h-4 w-4 animate-spin" />
-                Verifying...
+                {tr("auth.2fa.verifying")}
               </span>
             ) : (
-              "Verify Code"
+              tr("auth.2fa.verify")
             )}
           </Button>
 
           <p className="text-xs text-muted-foreground text-center mt-4">
-            Didn&apos;t receive a code? Check your authenticator app or contact your administrator.
+            {tr("auth.2fa.help")}
           </p>
         </CardContent>
       </Card>

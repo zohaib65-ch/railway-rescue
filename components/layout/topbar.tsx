@@ -13,6 +13,8 @@ import {
   Train,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useTranslation } from "@/components/i18n/locale-provider";
+import { usePlatformFilters, type RequestFilter } from "@/components/layout/platform-filters-provider";
 import {
   Sheet,
   SheetContent,
@@ -36,52 +38,56 @@ interface TopbarProps {
 }
 interface Notification {
   id: string;
-  title: string;
-  detail: string;
-  time: string;
+  titleKey: string;
+  detailKey: string;
+  timeKey: string;
   unread: boolean;
   href: string;
 }
 const initialNotifications: Notification[] = [
   {
     id: "n1",
-    title: "New takeover bid",
-    detail: "Northrail submitted an offer for ICE 1523.",
-    time: "2 min ago",
+    titleKey: "notifications.newBid",
+    detailKey: "notifications.newBidDetail",
+    timeKey: "time.twoMinutes",
     unread: true,
     href: "/app/trains/TR-001/bids",
   },
   {
     id: "n2",
-    title: "Reservation lock active",
-    detail: "Your request is reserved for 08:42 remaining.",
-    time: "8 min ago",
+    titleKey: "notifications.lock",
+    detailKey: "notifications.lockDetail",
+    timeKey: "time.eightMinutes",
     unread: true,
     href: "/app/dashboard",
   },
   {
     id: "n3",
-    title: "Service offer received",
-    detail: "WTU Level 4 inspector is available near Hamburg.",
-    time: "26 min ago",
+    titleKey: "notifications.serviceOffer",
+    detailKey: "notifications.serviceDetail",
+    timeKey: "time.twentySixMinutes",
     unread: false,
     href: "/app/technical-services",
   },
 ];
-const regions = ["Alle Regionen", "Nord", "Süd", "West", "Ost"];
-const requestTypes = [
-  "Alle",
-  "Takeover request",
-  "Technical service",
-  "Assigned only",
+const regions = [
+  { key: "topbar.allRegions", value: null },
+  { key: "region.nord", value: "Nord" },
+  { key: "region.sued", value: "Süd" },
+  { key: "region.west", value: "West" },
+  { key: "region.ost", value: "Ost" },
 ];
+const requestTypes = [
+  { key: "topbar.all", value: "all" },
+  { key: "topbar.takeover", value: "takeover" },
+  { key: "topbar.service", value: "service" },
+  { key: "topbar.assigned", value: "assigned" },
+] as const satisfies ReadonlyArray<{ key: string; value: RequestFilter }>;
 const toInputDate = (date: Date) => date.toISOString().slice(0, 10);
 
 export function Topbar({ userName, userRole, onMenuClick }: TopbarProps) {
-  const [date, setDate] = useState(() => new Date());
-  const [region, setRegion] = useState("Alle Regionen");
-  const [requestType, setRequestType] = useState("Alle");
-  const [locale, setLocale] = useState<"en" | "de">("de");
+  const { locale, setLocale, tr } = useTranslation();
+  const { date, setDate, regions: selectedRegions, setRegions, requestFilter, setRequestFilter } = usePlatformFilters();
   const [notifications, setNotifications] = useState(initialNotifications);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const dateLabel = useMemo(
@@ -95,12 +101,11 @@ export function Topbar({ userName, userRole, onMenuClick }: TopbarProps) {
     [date, locale],
   );
   const unread = notifications.filter((item) => item.unread).length;
-  const moveDay = (amount: number) =>
-    setDate((value) => {
-      const next = new Date(value);
-      next.setDate(next.getDate() + amount);
-      return next;
-    });
+  const moveDay = (amount: number) => {
+    const next = new Date(date);
+    next.setDate(next.getDate() + amount);
+    setDate(next);
+  };
   const chooseNotification = (id: string) =>
     setNotifications((items) =>
       items.map((item) => (item.id === id ? { ...item, unread: false } : item)),
@@ -133,21 +138,21 @@ export function Topbar({ userName, userRole, onMenuClick }: TopbarProps) {
                 className="h-auto gap-2 rounded-lg border border-slate-700 bg-slate-800/70 px-3 py-2 text-sm text-slate-200 hover:bg-slate-800"
               >
                 <span className="text-[11px] uppercase tracking-[0.12em] text-slate-400">
-                  Datum
+                  {tr("topbar.date")}
                 </span>
                 <CalendarDays className="h-4 w-4" />
                 <span className="font-medium text-slate-100">{dateLabel}</span>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-72 p-3">
-              <DropdownMenuLabel>Select operational date</DropdownMenuLabel>
+              <DropdownMenuLabel>{tr("topbar.selectDate")}</DropdownMenuLabel>
               <div className="mt-2 flex items-center gap-1">
                 <Button
                   size="icon"
                   variant="outline"
                   className="h-8 w-8"
                   onClick={() => moveDay(-1)}
-                  aria-label="Previous day"
+                  aria-label={tr("topbar.previousDay")}
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </Button>
@@ -165,7 +170,7 @@ export function Topbar({ userName, userRole, onMenuClick }: TopbarProps) {
                   variant="outline"
                   className="h-8 w-8"
                   onClick={() => moveDay(1)}
-                  aria-label="Next day"
+                  aria-label={tr("topbar.nextDay")}
                 >
                   <ChevronRight className="h-4 w-4" />
                 </Button>
@@ -176,7 +181,7 @@ export function Topbar({ userName, userRole, onMenuClick }: TopbarProps) {
                 className="mt-2 w-full"
                 onClick={() => setDate(new Date())}
               >
-                Today
+                {tr("topbar.today")}
               </Button>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -187,16 +192,16 @@ export function Topbar({ userName, userRole, onMenuClick }: TopbarProps) {
                 className="h-auto gap-2 rounded-lg border border-slate-700 bg-slate-800/70 px-3 py-2 text-sm text-slate-200 hover:bg-slate-800"
               >
                 <span className="text-[11px] uppercase tracking-[0.12em] text-slate-400">
-                  Regionalbereich
+                  {tr("topbar.region")}
                 </span>
-                <span className="font-medium text-slate-100">{region}</span>
+                <span className="font-medium text-slate-100">{tr(selectedRegions.length ? `region.${selectedRegions[0].toLowerCase().replace("ü", "ue")}` : "topbar.allRegions")}</span>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start">
               {regions.map((item) => (
-                <DropdownMenuItem key={item} onClick={() => setRegion(item)}>
-                  {item}
-                  {region === item && (
+                <DropdownMenuItem key={item.key} onClick={() => setRegions(item.value ? [item.value] : [])}>
+                  {tr(item.key)}
+                  {(item.value ? selectedRegions.includes(item.value) : selectedRegions.length === 0) && (
                     <span className="ml-auto text-primary">✓</span>
                   )}
                 </DropdownMenuItem>
@@ -210,21 +215,21 @@ export function Topbar({ userName, userRole, onMenuClick }: TopbarProps) {
                 className="h-auto gap-2 rounded-lg border border-slate-700 bg-slate-800/70 px-3 py-2 text-sm text-slate-200 hover:bg-slate-800"
               >
                 <span className="text-[11px] uppercase tracking-[0.12em] text-slate-400">
-                  Anforderung
+                  {tr("topbar.request")}
                 </span>
                 <span className="font-medium text-slate-100">
-                  {requestType}
+                  {tr(requestTypes.find((item) => item.value === requestFilter)?.key ?? "topbar.all")}
                 </span>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start">
               {requestTypes.map((item) => (
                 <DropdownMenuItem
-                  key={item}
-                  onClick={() => setRequestType(item)}
+                  key={item.value}
+                  onClick={() => setRequestFilter(item.value)}
                 >
-                  {item}
-                  {requestType === item && (
+                  {tr(item.key)}
+                  {requestFilter === item.value && (
                     <span className="ml-auto text-primary">✓</span>
                   )}
                 </DropdownMenuItem>
@@ -241,21 +246,21 @@ export function Topbar({ userName, userRole, onMenuClick }: TopbarProps) {
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label="Select language"
+                aria-label={tr("language")}
                 className="h-9 w-9 rounded-full text-slate-200 hover:bg-slate-800"
               >
                 <Globe className="h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuLabel>Language</DropdownMenuLabel>
+              <DropdownMenuLabel>{tr("language")}</DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={() => setLocale("en")}>
-                🇬🇧 English{" "}
+                🇬🇧 {tr("language.english")}{" "}
                 {locale === "en" && <span className="ml-auto">✓</span>}
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => setLocale("de")}>
-                🇩🇪 Deutsch{" "}
+                🇩🇪 {tr("language.german")}{" "}
                 {locale === "de" && <span className="ml-auto">✓</span>}
               </DropdownMenuItem>
             </DropdownMenuContent>
@@ -263,7 +268,7 @@ export function Topbar({ userName, userRole, onMenuClick }: TopbarProps) {
           <Button
             variant="ghost"
             size="icon"
-            aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`}
+            aria-label={`${tr("notifications.title")}${unread ? `, ${tr("notifications.new", { count: unread })}` : ""}`}
             className="relative h-9 w-9 rounded-full text-slate-200 hover:bg-slate-800"
             onClick={() => setNotificationsOpen(true)}
           >
@@ -301,13 +306,13 @@ export function Topbar({ userName, userRole, onMenuClick }: TopbarProps) {
         >
           <SheetHeader>
             <SheetTitle className="flex items-center justify-between gap-3">
-              Notifications{" "}
+              {tr("notifications.title")}{" "}
               <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
-                {unread} new
+                {tr("notifications.new", { count: unread })}
               </span>
             </SheetTitle>
             <SheetDescription>
-              Operational updates requiring your attention.
+              {tr("notifications.description")}
             </SheetDescription>
           </SheetHeader>
           <div className="mt-6 flex justify-end">
@@ -321,7 +326,7 @@ export function Topbar({ userName, userRole, onMenuClick }: TopbarProps) {
                 )
               }
             >
-              <CheckCheck className="mr-1 h-4 w-4" /> Mark all read
+              <CheckCheck className="mr-1 h-4 w-4" /> {tr("notifications.markRead")}
             </Button>
           </div>
           <div className="mt-4 space-y-2">
@@ -337,22 +342,22 @@ export function Topbar({ userName, userRole, onMenuClick }: TopbarProps) {
                   className={`block rounded-lg border p-4 transition-colors hover:bg-muted ${item.unread ? "border-primary/30 bg-primary/5" : "border-border"}`}
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <p className="text-sm font-semibold">{item.title}</p>
+                    <p className="text-sm font-semibold">{tr(item.titleKey)}</p>
                     {item.unread && (
                       <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary" />
                     )}
                   </div>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    {item.detail}
+                    {tr(item.detailKey)}
                   </p>
                   <p className="mt-2 text-xs text-muted-foreground">
-                    {item.time}
+                    {tr(item.timeKey)}
                   </p>
                 </Link>
               ))
             ) : (
               <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
-                You are all caught up.
+                {tr("notifications.empty")}
               </p>
             )}
           </div>

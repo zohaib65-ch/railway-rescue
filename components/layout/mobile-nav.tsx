@@ -26,27 +26,28 @@ import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import { Role } from "@/lib/auth/types";
 import { LogoutButton } from "@/components/auth/logout-button";
+import { useTranslation } from "@/components/i18n/locale-provider";
 
 interface NavItem {
-  label: string;
+  labelKey: string;
   href: string;
   icon: LucideIcon;
   roles?: Role[];
 }
 
 const platformNav: NavItem[] = [
-  { label: "Dashboard", href: "/app/dashboard", icon: LayoutDashboard },
-  { label: "Network Map", href: "/app/dashboard?view=network", icon: Map, roles: [Role.EVU_PUBLISHING, Role.EVU_BIDDING, Role.ADMIN] },
-  { label: "Stranded Trains", href: "/app/trains", icon: Train },
-  { label: "Publish Request", href: "/app/trains/new", icon: FilePlus, roles: [Role.EVU_PUBLISHING, Role.ADMIN] },
-  { label: "Technical Services", href: "/app/technical-services", icon: Wrench, roles: [Role.EVU_PUBLISHING, Role.WTU_INSPECTOR, Role.ADMIN] },
+  { labelKey: "nav.dashboard", href: "/app/dashboard", icon: LayoutDashboard },
+  { labelKey: "nav.network", href: "/app/dashboard?view=network", icon: Map, roles: [Role.EVU_PUBLISHING, Role.EVU_BIDDING, Role.ADMIN] },
+  { labelKey: "nav.trains", href: "/app/trains", icon: Train },
+  { labelKey: "nav.publish", href: "/app/trains/new", icon: FilePlus, roles: [Role.EVU_PUBLISHING, Role.ADMIN] },
+  { labelKey: "nav.technical", href: "/app/technical-services", icon: Wrench, roles: [Role.EVU_PUBLISHING, Role.WTU_INSPECTOR, Role.ADMIN] },
 ];
 
 const adminNav: NavItem[] = [
-  { label: "Registrations", href: "/admin/registrations", icon: UserCheck, roles: [Role.ADMIN] },
-  { label: "Customer References", href: "/admin/customer-references", icon: FileSearch, roles: [Role.ADMIN] },
-  { label: "Audit Log", href: "/admin/audit-log", icon: ScrollText, roles: [Role.ADMIN] },
-  { label: "Archive", href: "/admin/archive", icon: Archive, roles: [Role.ADMIN] },
+  { labelKey: "nav.registrations", href: "/admin/registrations", icon: UserCheck, roles: [Role.ADMIN] },
+  { labelKey: "nav.references", href: "/admin/customer-references", icon: FileSearch, roles: [Role.ADMIN] },
+  { labelKey: "nav.audit", href: "/admin/audit-log", icon: ScrollText, roles: [Role.ADMIN] },
+  { labelKey: "nav.archive", href: "/admin/archive", icon: Archive, roles: [Role.ADMIN] },
 ];
 
 interface MobileNavProps {
@@ -58,6 +59,7 @@ interface MobileNavProps {
 }
 
 export function MobileNav({ open, onOpenChange, userRole, userName, companyName }: MobileNavProps) {
+  const { tr } = useTranslation();
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
@@ -126,13 +128,13 @@ export function MobileNav({ open, onOpenChange, userRole, userName, companyName 
         <ScrollArea className="flex-1 h-[calc(100vh-8rem)]">
           <nav className="px-3 py-4 space-y-1">
             <p className="px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-              Operations
+              {tr("nav.operations")}
             </p>
             {visiblePlatformNav.map((item) => {
               const isActive = isNavActive(item.href);
               return (
                 <Link
-                  key={item.href + item.label}
+                  key={item.href + item.labelKey}
                   href={item.href}
                   onClick={() => onOpenChange(false)}
                   className={cn(
@@ -143,7 +145,7 @@ export function MobileNav({ open, onOpenChange, userRole, userName, companyName 
                   )}
                 >
                   <item.icon className="h-4 w-4" />
-                  {item.label}
+                  {tr(item.labelKey)}
                 </Link>
               );
             })}
@@ -153,7 +155,7 @@ export function MobileNav({ open, onOpenChange, userRole, userName, companyName 
                 <Separator className="my-4" />
                 <p className="px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                   <Shield className="inline h-3 w-3 mr-1" />
-                  Administration
+                  {tr("nav.administration")}
                 </p>
                 {visibleAdminNav.map((item) => {
                   const isActive = isNavActive(item.href);
@@ -170,7 +172,7 @@ export function MobileNav({ open, onOpenChange, userRole, userName, companyName 
                       )}
                     >
                       <item.icon className="h-4 w-4" />
-                      {item.label}
+                      {tr(item.labelKey)}
                     </Link>
                   );
                 })}

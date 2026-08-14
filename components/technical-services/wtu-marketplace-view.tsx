@@ -15,6 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useTranslation } from "@/components/i18n/locale-provider";
 
 interface ServiceRequest {
   id: string;
@@ -49,6 +50,7 @@ const MOCK_OFFERS: ServiceOffer[] = [
 ];
 
 export function WtuMarketplaceView() {
+  const { tr } = useTranslation();
   const [selectedRequest, setSelectedRequest] = useState<string | null>(null);
   const [radius, setRadius] = useState(50);
   const [requests, setRequests] = useState(MOCK_SERVICE_REQUESTS);
@@ -66,8 +68,8 @@ export function WtuMarketplaceView() {
   return (
     <div className="space-y-6 p-6">
       <PageHeader
-        title="Technical Service Marketplace"
-        description="WTU inspections, brake tests, and minor repairs within your operational radius"
+        title={tr("wtu.title")}
+        description={tr("wtu.description")}
       />
 
       {/* Geographic service radius */}
@@ -77,28 +79,28 @@ export function WtuMarketplaceView() {
             <MapPin className="h-5 w-5 text-primary" />
           </div>
           <div>
-            <p className="text-sm font-medium">Operational Radius: {radius} km</p>
-            <p className="text-xs text-muted-foreground">Service base: Hamburg-Altona — {requests.filter((request) => Number.parseInt(request.distance) <= radius).length} active requests in range</p>
+            <p className="text-sm font-medium">{tr("wtu.radius")}: {radius} km</p>
+            <p className="text-xs text-muted-foreground">{tr("wtu.base", { count: requests.filter((request) => Number.parseInt(request.distance) <= radius).length })}</p>
           </div>
           <div className="flex items-center gap-1 rounded-md border bg-card p-1"><Button size="icon" variant="ghost" className="h-7 w-7" aria-label="Decrease radius" onClick={() => setRadius((value) => Math.max(10, value - 10))}><Minus className="h-3.5 w-3.5" /></Button><span className="min-w-12 text-center text-xs font-mono">{radius} km</span><Button size="icon" variant="ghost" className="h-7 w-7" aria-label="Increase radius" onClick={() => setRadius((value) => Math.min(100, value + 10))}><Plus className="h-3.5 w-3.5" /></Button></div>
         </CardContent>
         <div className="relative h-56 overflow-hidden bg-[linear-gradient(30deg,transparent_48%,rgba(37,99,235,.12)_49%,transparent_50%),linear-gradient(-30deg,transparent_48%,rgba(37,99,235,.1)_49%,transparent_50%),radial-gradient(circle_at_center,rgba(37,99,235,.16),transparent_55%)] bg-[size:38px_38px,38px_38px,100%_100%] sm:h-64">
           <div className="absolute left-1/2 top-1/2 h-[min(78%,220px)] aspect-square -translate-x-1/2 -translate-y-1/2 rounded-full border border-primary/50 bg-primary/10 shadow-[0_0_0_28px_rgba(37,99,235,.06),0_0_0_56px_rgba(37,99,235,.035)]" />
           <div className="absolute left-1/2 top-1/2 z-10 flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-4 border-card bg-primary text-primary-foreground shadow"><Navigation className="h-4 w-4 fill-current" /></div>
-          <span className="absolute left-1/2 top-[16%] -translate-x-1/2 rounded bg-card/95 px-2 py-1 text-xs font-medium shadow">Hamburg-Altona base</span>
+          <span className="absolute left-1/2 top-[16%] -translate-x-1/2 rounded bg-card/95 px-2 py-1 text-xs font-medium shadow">{tr("wtu.baseMarker")}</span>
           {requests.map((request, index) => {
             const inRange = Number.parseInt(request.distance) <= radius;
             const coordinates = [["28%", "39%"], ["66%", "30%"], ["71%", "70%"]][index];
             return <button key={request.id} onClick={() => setSelectedRequest(request.id)} className={`absolute z-10 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-card p-1.5 shadow transition-transform hover:scale-110 ${inRange ? "bg-success text-success-foreground" : "bg-muted text-muted-foreground"}`} style={{ left: coordinates[0], top: coordinates[1] }} aria-label={`Select ${request.trainNumber}, ${request.distance}`}><MapPin className="h-4 w-4 fill-current" /></button>;
           })}
-          <div className="absolute bottom-3 left-3 rounded-md bg-card/95 px-3 py-2 text-xs shadow"><span className="mr-3 inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-success" /> In range</span><span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-muted-foreground" /> Out of range</span></div>
+          <div className="absolute bottom-3 left-3 rounded-md bg-card/95 px-3 py-2 text-xs shadow"><span className="mr-3 inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-success" /> {tr("wtu.inRange")}</span><span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-muted-foreground" /> {tr("wtu.outOfRange")}</span></div>
         </div>
       </Card>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {/* Service Requests */}
         <div className="lg:col-span-1 space-y-3">
-          <h3 className="text-sm font-semibold">Service Requests</h3>
+          <h3 className="text-sm font-semibold">{tr("wtu.requests")}</h3>
           {requests.filter((req) => Number.parseInt(req.distance) <= radius).map((req) => (
             <button
               key={req.id}
@@ -142,7 +144,7 @@ export function WtuMarketplaceView() {
                   {/* Offer comparison */}
                   {selected.status !== TechnicalServiceStatus.DISPATCHED && (
                     <>
-                      <h4 className="text-sm font-semibold mb-3">Service Offers ({MOCK_OFFERS.length})</h4>
+                      <h4 className="text-sm font-semibold mb-3">{tr("wtu.offers", { count: MOCK_OFFERS.length })}</h4>
                       <div className="space-y-3">
                         {MOCK_OFFERS.map((offer) => (
                           <div key={offer.id} className="rounded-lg border border-border p-4 hover:bg-muted/30 transition-colors">
@@ -158,7 +160,7 @@ export function WtuMarketplaceView() {
                               <span className="flex items-center gap-1"><Clock className="h-3 w-3" /> ETA: {offer.eta}</span>
                               <span className="flex items-center gap-1"><Award className="h-3 w-3" /> {offer.certification}</span>
                             </div>
-                            <Button size="sm" className="w-full mt-3" onClick={() => setOfferToAccept(offer)}>Accept Offer</Button>
+                            <Button size="sm" className="w-full mt-3" onClick={() => setOfferToAccept(offer)}>{tr("wtu.accept")}</Button>
                           </div>
                         ))}
                       </div>
@@ -167,7 +169,7 @@ export function WtuMarketplaceView() {
 
                   {/* Submit offer button */}
                   <Button variant="outline" className="w-full mt-4" onClick={() => { setOfferSubmitted(false); setOfferDrawerOpen(true); }}>
-                    <Wrench className="h-4 w-4 mr-1" /> Submit Service Offer
+                    <Wrench className="h-4 w-4 mr-1" /> {tr("wtu.offer")}
                   </Button>
                 </CardContent>
               </Card>
@@ -182,7 +184,7 @@ export function WtuMarketplaceView() {
         </div>
       </div>
 
-      <Dialog open={!!offerToAccept} onOpenChange={() => setOfferToAccept(null)}><DialogContent><DialogHeader><DialogTitle>Dispatch this service provider?</DialogTitle><DialogDescription>{offerToAccept?.company} will be assigned to {selected?.trainNumber}. Other pending offers will no longer be actionable.</DialogDescription></DialogHeader><DialogFooter><Button variant="outline" onClick={() => setOfferToAccept(null)}>Cancel</Button><Button onClick={acceptOffer}><CheckCircle className="mr-1 h-4 w-4" /> Accept & dispatch</Button></DialogFooter></DialogContent></Dialog>
+      <Dialog open={!!offerToAccept} onOpenChange={() => setOfferToAccept(null)}><DialogContent><DialogHeader><DialogTitle>{tr("wtu.acceptTitle")}</DialogTitle><DialogDescription>{offerToAccept?.company} will be assigned to {selected?.trainNumber}. Other pending offers will no longer be actionable.</DialogDescription></DialogHeader><DialogFooter><Button variant="outline" onClick={() => setOfferToAccept(null)}>{tr("common.cancel")}</Button><Button onClick={acceptOffer}><CheckCircle className="mr-1 h-4 w-4" /> {tr("wtu.acceptAction")}</Button></DialogFooter></DialogContent></Dialog>
       <Sheet open={offerDrawerOpen} onOpenChange={setOfferDrawerOpen}><SheetContent side="right" className="w-full overflow-y-auto sm:max-w-lg"><SheetHeader><SheetTitle>Submit Service Offer</SheetTitle><SheetDescription>{selected ? `Offer services for ${selected.trainNumber} at ${selected.stationName}.` : "Select a service request first."}</SheetDescription></SheetHeader>{offerSubmitted ? <div className="mt-8 rounded-lg bg-success/10 p-5 text-center"><CheckCircle className="mx-auto h-8 w-8 text-success" /><p className="mt-3 font-semibold">Offer submitted</p><p className="mt-1 text-sm text-muted-foreground">The publishing EVU can now compare your availability.</p><Button className="mt-5" onClick={() => setOfferDrawerOpen(false)}>Close</Button></div> : <form className="mt-6 space-y-4" onSubmit={(event) => { event.preventDefault(); setOfferSubmitted(true); }}><div className="space-y-2"><Label htmlFor="servicePrice">Price (€) *</Label><Input id="servicePrice" type="number" min="0" required placeholder="e.g. 850" /></div><div className="space-y-2"><Label htmlFor="serviceEta">Arrival ETA *</Label><Input id="serviceEta" required placeholder="e.g. 35 minutes" /></div><div className="space-y-2"><Label htmlFor="serviceNotes">Certification and service notes *</Label><Textarea id="serviceNotes" required rows={4} placeholder="WTU certification level, vehicle availability and relevant notes" /></div><SheetFooter><Button type="button" variant="outline" onClick={() => setOfferDrawerOpen(false)}>Discard</Button><Button type="submit">Submit offer</Button></SheetFooter></form>}</SheetContent></Sheet>
     </div>
   );

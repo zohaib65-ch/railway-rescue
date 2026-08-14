@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
+import { useTranslation } from "@/components/i18n/locale-provider";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,11 +22,11 @@ import {
 type AlertState = "pending" | "invalid" | "suspended" | null;
 
 export function LoginPage() {
+  const { locale, setLocale, tr } = useTranslation();
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [alert, setAlert] = useState<AlertState>(null);
-  const [locale, setLocale] = useState<"en" | "de">("en");
 
   const {
     register,
@@ -134,10 +135,10 @@ export function LoginPage() {
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem onClick={() => setLocale("en")}>
-              <span className="mr-2">🇬🇧</span> English
+              <span className="mr-2">🇬🇧</span> {tr("language.english")}
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => setLocale("de")}>
-              <span className="mr-2">🇩🇪</span> Deutsch
+              <span className="mr-2">🇩🇪</span> {tr("language.german")}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -155,12 +156,10 @@ export function LoginPage() {
             RAILWAY<span className="text-primary">RESCUE</span>
           </h1>
           <p className="text-[11px] font-mono text-muted-foreground uppercase tracking-widest mt-1">
-            Rescue Platform V1
+            {tr("platform.subtitle")}
           </p>
           <p className="text-sm text-muted-foreground mt-3">
-            {locale === "en"
-              ? "Sign in to the Railway Rescue Platform"
-              : "Melden Sie sich bei der Railway Rescue Plattform an"}
+            {tr("auth.login.subtitle")}
           </p>
         </CardHeader>
 
@@ -170,9 +169,7 @@ export function LoginPage() {
             <div className="mb-4 flex items-start gap-2 rounded-md border border-warning/30 bg-warning/10 px-3 py-2.5">
               <Clock className="h-4 w-4 text-warning mt-0.5 shrink-0" />
               <p className="text-sm text-warning">
-                {locale === "en"
-                  ? "Your registration is pending administrator approval."
-                  : "Ihre Registrierung wartet auf Administratorgenehmigung."}
+                {tr("auth.login.pending")}
               </p>
             </div>
           )}
@@ -180,9 +177,7 @@ export function LoginPage() {
             <div className="mb-4 flex items-start gap-2 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2.5">
               <AlertCircle className="h-4 w-4 text-destructive mt-0.5 shrink-0" />
               <p className="text-sm text-destructive">
-                {locale === "en"
-                  ? "Invalid credentials. Please try again."
-                  : "Ungültige Anmeldedaten. Bitte versuchen Sie es erneut."}
+                {tr("auth.login.invalid")}
               </p>
             </div>
           )}
@@ -190,9 +185,7 @@ export function LoginPage() {
             <div className="mb-4 flex items-start gap-2 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2.5">
               <Ban className="h-4 w-4 text-destructive mt-0.5 shrink-0" />
               <p className="text-sm text-destructive">
-                {locale === "en"
-                  ? "Your account has been suspended. Contact support."
-                  : "Ihr Konto wurde gesperrt. Kontaktieren Sie den Support."}
+                {tr("auth.login.suspended")}
               </p>
             </div>
           )}
@@ -201,7 +194,7 @@ export function LoginPage() {
             {/* Email / EVU Code */}
             <div className="space-y-2">
               <Label htmlFor="emailOrCode">
-                {locale === "en" ? "Email / EVU Operating Code" : "E-Mail / EVU-Betriebscode"}
+                {tr("auth.login.email")}
               </Label>
               <Input
                 id="emailOrCode"
@@ -219,7 +212,7 @@ export function LoginPage() {
             {/* Password */}
             <div className="space-y-2">
               <Label htmlFor="password">
-                {locale === "en" ? "Password" : "Passwort"}
+                {tr("auth.login.password")}
               </Label>
               <div className="relative">
                 <Input
@@ -235,7 +228,7 @@ export function LoginPage() {
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-label={showPassword ? tr("auth.login.hidePassword") : tr("auth.login.showPassword")}
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -254,7 +247,7 @@ export function LoginPage() {
                 {...register("rememberSession")}
               />
               <Label htmlFor="rememberSession" className="text-sm text-muted-foreground font-normal cursor-pointer">
-                {locale === "en" ? "Remember Session (8 Hrs)" : "Sitzung merken (8 Std.)"}
+                {tr("auth.login.remember")}
               </Label>
             </div>
 
@@ -263,10 +256,10 @@ export function LoginPage() {
               {isLoading ? (
                 <span className="flex items-center gap-2">
                   <span className="h-4 w-4 animate-spin rounded-full border-2 border-primary-foreground border-t-transparent" />
-                  {locale === "en" ? "Signing in..." : "Anmelden..."}
+                  {tr("auth.login.signingIn")}
                 </span>
               ) : (
-                locale === "en" ? "Sign In" : "Anmelden"
+                tr("auth.login.submit")
               )}
             </Button>
           </form>
@@ -274,7 +267,7 @@ export function LoginPage() {
           {/* Demo Accounts Section */}
           <div className="mt-6 pt-4 border-t border-border/30">
             <p className="text-xs text-muted-foreground text-center mb-3 font-medium">
-              {locale === "en" ? "Demo Accounts (Auto-fill)" : "Demo-Konten (Automatisches Ausfüllen)"}
+              {tr("auth.login.demo")}
             </p>
             <div className="grid grid-cols-2 gap-2">
               {demoAccounts.map((account) => (
@@ -295,10 +288,10 @@ export function LoginPage() {
 
         <CardFooter className="flex flex-col gap-2 text-center">
           <Link href="/register" className="text-sm text-primary hover:underline">
-            {locale === "en" ? "Register your organization" : "Registrieren Sie Ihre Organisation"}
+            {tr("auth.login.register")}
           </Link>
           <Link href="/forgot-password" className="text-sm text-muted-foreground hover:text-foreground">
-            {locale === "en" ? "Forgot password?" : "Passwort vergessen?"}
+            {tr("auth.login.forgot")}
           </Link>
         </CardFooter>
       </Card>
