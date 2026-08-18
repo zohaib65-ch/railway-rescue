@@ -20,9 +20,9 @@ interface CustomerReference {
 }
 
 const MOCK_REFERENCES: CustomerReference[] = [
-  { trainRequestId: "TR-001", trainNumber: "ICE 1523", reference: "REF-DB-2024-HH-4821", publisherCompany: "Deutsche Bahn AG", assignedTo: null, createdAt: "2024-12-15T08:15:00" },
-  { trainRequestId: "TR-002", trainNumber: "RE 4412", reference: "REF-DB-2024-K-1102", publisherCompany: "Deutsche Bahn AG", assignedTo: "FlixTrain GmbH", createdAt: "2024-12-15T09:30:00" },
-  { trainRequestId: "TR-003", trainNumber: "FLX 3290", reference: "REF-FLX-2024-B-0091", publisherCompany: "FlixTrain GmbH", assignedTo: "Northrail GmbH", createdAt: "2024-12-15T06:00:00" },
+  { trainRequestId: "TR-001", trainNumber: "DGS 49345", reference: "REF-DBC-2024-AM-8411", publisherCompany: "DB Cargo AG", assignedTo: null, createdAt: "2024-12-15T08:15:00" },
+  { trainRequestId: "TR-002", trainNumber: "KT 42175", reference: "REF-TXL-2024-K-3302", publisherCompany: "TX Logistik AG", assignedTo: "Captrain Deutschland", createdAt: "2024-12-15T09:30:00" },
+  { trainRequestId: "TR-003", trainNumber: "GA 62849", reference: "REF-CAP-2024-DU-9104", publisherCompany: "Captrain Deutschland GmbH", assignedTo: "Railpool GmbH", createdAt: "2024-12-15T06:00:00" },
 ];
 
 export function CustomerReferencesView() {

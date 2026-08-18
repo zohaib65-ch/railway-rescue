@@ -38,9 +38,9 @@ interface ServiceOffer {
 }
 
 const MOCK_SERVICE_REQUESTS: ServiceRequest[] = [
-  { id: "SR-001", trainNumber: "ICE 1523", stationName: "Hamburg Hbf", serviceType: ServiceType.WTU_INSPECTION, distance: "12 km", status: TechnicalServiceStatus.OPEN, publishedAt: "2024-12-15T08:30:00" },
-  { id: "SR-002", trainNumber: "RE 4412", stationName: "Köln Hbf", serviceType: ServiceType.BRAKE_TEST, distance: "28 km", status: TechnicalServiceStatus.OFFER_SUBMITTED, publishedAt: "2024-12-15T09:00:00" },
-  { id: "SR-003", trainNumber: "GZ 8841", stationName: "Frankfurt (Main) Hbf", serviceType: ServiceType.MINOR_REPAIR, distance: "45 km", status: TechnicalServiceStatus.DISPATCHED, publishedAt: "2024-12-15T07:00:00" },
+  { id: "SR-001", trainNumber: "DGS 49345", stationName: "Maschen Rbf [AM]", serviceType: ServiceType.WTU_INSPECTION, distance: "12 km", status: TechnicalServiceStatus.OPEN, publishedAt: "2024-12-15T08:30:00" },
+  { id: "SR-002", trainNumber: "KT 42175", stationName: "Köln-Kalk Nord [KKAN]", serviceType: ServiceType.BRAKE_TEST, distance: "28 km", status: TechnicalServiceStatus.OFFER_SUBMITTED, publishedAt: "2024-12-15T09:00:00" },
+  { id: "SR-003", trainNumber: "GA 62849", stationName: "Duisburg-Ruhrort Hafen [EDRH]", serviceType: ServiceType.MINOR_REPAIR, distance: "45 km", status: TechnicalServiceStatus.DISPATCHED, publishedAt: "2024-12-15T07:00:00" },
 ];
 
 const MOCK_OFFERS: ServiceOffer[] = [

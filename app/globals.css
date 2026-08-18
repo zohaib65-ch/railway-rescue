@@ -71,6 +71,27 @@
   button, input, textarea, select {
     font: inherit;
   }
+
+  button,
+  [role="button"],
+  select,
+  summary,
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="submit"],
+  input[type="button"],
+  input[type="reset"],
+  label:has(input[type="checkbox"]),
+  label:has(input[type="radio"]) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [role="button"][aria-disabled="true"],
+  input:disabled,
+  select:disabled {
+    cursor: not-allowed;
+  }
 }
 
 /* ── PDF visual language: shared surfaces and operational data ── */
@@ -138,3 +159,42 @@
   background-color: var(--color-primary);
   color: white;
 }
+
+/* ── Leaflet DB Trassenfinder Map Styling ── */
+@import "leaflet/dist/leaflet.css";
+
+.leaflet-container {
+  font-family: inherit !important;
+  background: #0d1520 !important;
+}
+
+.leaflet-control-attribution {
+  background: rgba(15, 23, 42, 0.8) !important;
+  color: #94a3b8 !important;
+  font-size: 10px !important;
+  backdrop-filter: blur(4px);
+}
+.leaflet-control-attribution a {
+  color: #60a5fa !important;
+}
+
+/* Custom Rescue Marker Pulse Animation */
+@keyframes rescue-pulse {
+  0% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
+  }
+  70% {
+    transform: scale(1.05);
+    box-shadow: 0 0 0 12px rgba(239, 68, 68, 0);
+  }
+  100% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
+  }
+}
+
+.rescue-marker-pulse {
+  animation: rescue-pulse 2s infinite cubic-bezier(0.4, 0, 0.6, 1);
+}
+

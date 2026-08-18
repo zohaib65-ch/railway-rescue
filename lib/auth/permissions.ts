@@ -26,8 +26,14 @@ const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
 
   [Role.EVU_BIDDING]: [
     Permission.VIEW_NETWORK,
+    Permission.PUBLISH_TRAIN_REQUEST,
+    Permission.CANCEL_OWN_REQUEST,
     Permission.SUBMIT_TAKEOVER_BID,
     Permission.VIEW_OWN_REQUESTS,
+    Permission.VIEW_INCOMING_BIDS,
+    Permission.ACCEPT_BID,
+    Permission.REJECT_BID,
+    Permission.REQUEST_TECHNICAL_SERVICE,
   ],
 
   [Role.WTU_INSPECTOR]: [

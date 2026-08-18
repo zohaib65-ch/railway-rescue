@@ -35,6 +35,22 @@ export enum TechnicalServiceStatus {
   COMPLETED = "COMPLETED",
 }
 
+// Request Type / Requirements Filter (Per Client Review)
+export enum RequestType {
+  ALL = "ALL",
+  LOCOMOTIVE_AND_PERSONNEL = "LOCOMOTIVE_AND_PERSONNEL",
+  PERSONNEL_ONLY = "PERSONNEL_ONLY",
+  LOCOMOTIVE_ONLY = "LOCOMOTIVE_ONLY",
+}
+
+// Locomotive Requirements (Per Client Review)
+export enum LocomotiveRequirement {
+  ELECTRIC = "ELECTRIC",
+  DIESEL_VLOK = "DIESEL_VLOK",
+  DUAL_MODE = "DUAL_MODE",
+  ANY_SUITABLE = "ANY_SUITABLE",
+}
+
 // Traction Type
 export enum TractionType {
   AC_15KV = "15 kV AC",

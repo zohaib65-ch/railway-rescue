@@ -4,10 +4,27 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowLeft, MapPin, Clock, Weight, Train as TrainIcon, Lock, Euro, Loader2, CheckCircle, AlertTriangle, Timer, Gavel, XCircle, Plus } from "lucide-react";
+import {
+  ArrowLeft,
+  Clock,
+  Weight,
+  Train as TrainIcon,
+  Lock,
+  Euro,
+  Loader2,
+  CheckCircle,
+  AlertTriangle,
+  Timer,
+  Gavel,
+  XCircle,
+  Plus,
+  ShieldCheck,
+  UserCheck,
+  Zap,
+} from "lucide-react";
 import { MOCK_TRAIN_REQUESTS } from "@/lib/data/trains";
 import { MOCK_BIDS, type Bid } from "@/lib/data/bids";
-import { BidStatus, TrainRequestStatus } from "@/lib/constants/status";
+import { BidStatus, TrainRequestStatus, RequestType } from "@/lib/constants/status";
 import { bidSchema, type BidFormData } from "@/lib/validations/train-request";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -53,14 +70,14 @@ function ConcurrencyTimer({ isActive }: { isActive: boolean }) {
         <p className={`text-sm font-bold font-mono ${isLow ? "text-destructive" : "text-warning"}`}>
           {String(mins).padStart(2, "0")}:{String(secs).padStart(2, "0")}
         </p>
-        <p className="text-xs text-muted-foreground">Reservation lock expires</p>
+        <p className="text-xs text-muted-foreground">10-Minute Reservation Lock Active (All other offers frozen)</p>
       </div>
     </div>
   );
 }
 
 export function BidsView() {
-  const train = MOCK_TRAIN_REQUESTS[0]; // Demo: first train
+  const train = MOCK_TRAIN_REQUESTS[0]; // Demo: DGS 49345 Maschen Rbf
   const trainBids = MOCK_BIDS.filter((b) => b.trainRequestId === train.id);
   const [bids, setBids] = useState<Bid[]>(trainBids);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -70,6 +87,9 @@ export function BidsView() {
   const [cancelled, setCancelled] = useState(false);
   const [acceptedBidId, setAcceptedBidId] = useState<string | null>(null);
   const [bidCounter, setBidCounter] = useState(1000);
+
+  // Role simulation toggle for testing client requirements
+  const [isPublisher, setIsPublisher] = useState(true);
 
   const {
     register,
@@ -89,8 +109,8 @@ export function BidsView() {
       id: newBidId,
       trainRequestId: train.id,
       bidderId: "usr-current",
-      bidderCompany: "Your Company",
-      bidderEvuCode: "YC",
+      bidderCompany: "Railpool GmbH",
+      bidderEvuCode: "RPOOL",
       priceOffer: data.priceOffer,
       locomotiveDetails: data.locomotiveDetails,
       driverEta: data.driverEta,
@@ -100,6 +120,7 @@ export function BidsView() {
     setBids((prev) => [newBid, ...prev]);
     setBidSubmitted(true);
     setIsSubmitting(false);
+    setBidDrawerOpen(false);
     reset();
   };
 
@@ -118,189 +139,427 @@ export function BidsView() {
     setBids((prev) => prev.map((bid) => bid.id === bidId ? { ...bid, status: BidStatus.REJECTED } : bid));
   };
 
-  const closeBidDrawer = () => {
-    setBidDrawerOpen(false);
-    setBidSubmitted(false);
+  const formatDateTime = (isoString?: string) => {
+    if (!isoString) return "—";
+    try {
+      const d = new Date(isoString);
+      return d.toLocaleDateString("de-DE", {
+        day: "2-digit",
+        month: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+    } catch {
+      return isoString;
+    }
   };
 
+  // My bid in competing EVU mode
+  const myBid = bids.find((b) => b.bidderId === "usr-current" || b.bidderCompany === "Railpool GmbH");
+
   return (
-    <div className="space-y-6 p-6">
-      <PageHeader
-        title={`${train.trainNumber} — Bids`}
-        description={`${train.stationName} → ${train.destinationStation}`}
-      >
-        <Link href="/app/dashboard">
-          <Button variant="ghost" size="sm">
-            <ArrowLeft className="h-4 w-4 mr-1" /> Dashboard
-          </Button>
-        </Link>
-      </PageHeader>
+    <div className="space-y-6 p-4 sm:p-6 max-w-6xl mx-auto">
+      {/* Top Header + Role Switcher */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <PageHeader
+          title={`${train.trainNumber} — Takeover Bids`}
+          description={`${train.stationName} [${train.operatingPoint}] → ${train.destinationStation} [${train.destinationOperatingPoint}]`}
+        >
+          <Link href="/app/dashboard">
+            <Button variant="ghost" size="sm" className="text-slate-600">
+              <ArrowLeft className="h-4 w-4 mr-1" /> Dashboard
+            </Button>
+          </Link>
+        </PageHeader>
+
+        {/* Role Toggle for Client Demo */}
+        <div className="flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs shadow-2xs">
+          <span className="font-semibold text-slate-500">Perspective:</span>
+          <button
+            onClick={() => setIsPublisher(true)}
+            className={`rounded px-2.5 py-1 font-medium transition-colors ${
+              isPublisher ? "bg-[#2563eb] text-white" : "text-slate-600 hover:bg-slate-100"
+            }`}
+          >
+            Publishing EVU ({train.publisherCompany})
+          </button>
+          <button
+            onClick={() => setIsPublisher(false)}
+            className={`rounded px-2.5 py-1 font-medium transition-colors ${
+              !isPublisher ? "bg-[#0f172a] text-white" : "text-slate-600 hover:bg-slate-100"
+            }`}
+          >
+            Competing EVU (Bidder)
+          </button>
+        </div>
+      </div>
 
       {/* Concurrency Lock Timer */}
       <ConcurrencyTimer isActive={!!acceptedBidId} />
 
-      {/* Train Summary */}
-      <Card>
-        <CardContent className="p-4">
-          <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
+      {/* Freight Train Summary Card */}
+      <Card className="border-slate-200 shadow-sm bg-white">
+        <CardContent className="p-4 sm:p-5 space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted">
-                <TrainIcon className="h-5 w-5 text-muted-foreground" />
+              <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <TrainIcon className="h-6 w-6" />
               </div>
               <div>
-                <p className="font-semibold">{train.trainNumber}</p>
-                <p className="text-xs text-muted-foreground font-mono">{train.locomotiveClass} • {train.traction}</p>
+                <div className="flex items-center gap-2">
+                  <p className="text-base font-bold text-slate-950 font-mono">{train.trainNumber}</p>
+                  <span className="text-xs px-2 py-0.5 rounded bg-slate-100 font-semibold text-slate-700 border">
+                    {train.publisherCompany}
+                  </span>
+                </div>
+                <div className="mt-1 flex items-center gap-2 text-xs text-slate-600">
+                  <span className="inline-flex items-center gap-1 font-semibold text-[#2b79ff]">
+                    {train.requestType === RequestType.PERSONNEL_ONLY ? (
+                      <><UserCheck className="h-3.5 w-3.5" /> Personnel Only</>
+                    ) : train.requestType === RequestType.LOCOMOTIVE_ONLY ? (
+                      <><Zap className="h-3.5 w-3.5" /> Locomotive Only ({train.locomotiveRequirement})</>
+                    ) : (
+                      <><ShieldCheck className="h-3.5 w-3.5" /> Locomotive + Personnel ({train.locomotiveRequirement})</>
+                    )}
+                  </span>
+                  <span>·</span>
+                  <span>{train.traction}</span>
+                </div>
               </div>
             </div>
             <StatusBadge status={cancelled ? TrainRequestStatus.CANCELLED : acceptedBidId ? TrainRequestStatus.IN_RESERVATION : train.status} />
           </div>
-          <div className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2 lg:grid-cols-4">
-            <div className="flex items-center gap-1.5 text-muted-foreground">
-              <MapPin className="h-3.5 w-3.5" />
-              <span>{train.stationName} ({train.operatingPoint})</span>
+
+          {/* Operating Points (DS100) & Route */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs border-t border-slate-100 pt-3">
+            <div>
+              <span className="text-[10px] uppercase font-bold text-slate-400 block">Origin Location</span>
+              <p className="font-semibold text-slate-900 mt-0.5">{train.stationName} <span className="font-mono text-blue-600">[{train.operatingPoint}]</span></p>
             </div>
-            <div className="flex items-center gap-1.5 text-muted-foreground">
-              <Clock className="h-3.5 w-3.5" />
-              <span>Parked: {train.parkingDuration}</span>
+            <div>
+              <span className="text-[10px] uppercase font-bold text-slate-400 block">Destination</span>
+              <p className="font-semibold text-slate-900 mt-0.5">{train.destinationStation} <span className="font-mono text-blue-600">[{train.destinationOperatingPoint}]</span></p>
             </div>
-            <div className="flex items-center gap-1.5 text-muted-foreground">
-              <Weight className="h-3.5 w-3.5" />
-              <span>{train.totalWeight}t • {train.numberOfWagons} wagons</span>
+            <div>
+              <span className="text-[10px] uppercase font-bold text-slate-400 block">Req. Departure (ETD)</span>
+              <p className="font-bold text-slate-900 font-mono mt-0.5">{formatDateTime(train.requiredDeparture)}</p>
             </div>
-            <div className="flex items-center gap-1.5 text-muted-foreground">
-              <Lock className="h-3.5 w-3.5 text-warning" />
-              <span className="text-warning">Ref. locked</span>
+            <div>
+              <span className="text-[10px] uppercase font-bold text-slate-400 block">Req. Arrival (ETA)</span>
+              <p className="font-bold text-slate-900 font-mono mt-0.5">{formatDateTime(train.requiredArrival)}</p>
+            </div>
+          </div>
+
+          {/* Parked Times & Weight */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs border-t border-slate-100 pt-3 text-slate-600">
+            <div className="flex items-center gap-1.5">
+              <Clock className="h-3.5 w-3.5 text-slate-500" />
+              <span>Available from: <strong className="text-slate-800">{formatDateTime(train.parkedFrom)}</strong></span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Clock className="h-3.5 w-3.5 text-slate-500" />
+              <span>Parked until: <strong className="text-slate-800">{formatDateTime(train.expectedParkedUntil)}</strong></span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Weight className="h-3.5 w-3.5 text-slate-500" />
+              <span>{train.trainLength}m · {train.totalWeight}t · {train.numberOfWagons} wagons</span>
             </div>
           </div>
         </CardContent>
       </Card>
 
+      {/* Main Grid: Bids (Left) & Actions (Right) */}
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
-        {/* Bids List (left) */}
+        {/* Left Side: Bids Panel */}
         <div className="lg:col-span-3 space-y-4">
-          <h3 className="text-sm font-semibold flex items-center gap-2">
-            <Gavel className="h-4 w-4" />
-            Incoming Bids ({bids.length})
-          </h3>
+          {isPublisher ? (
+            // ──────────────── PUBLISHER PERSPECTIVE ────────────────
+            <>
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                  <Gavel className="h-4 w-4 text-primary" />
+                  Received Takeover Bids ({bids.length})
+                </h3>
+                <span className="text-[11px] text-slate-500 font-medium">Confidential Publisher Review</span>
+              </div>
 
-          {bids.length === 0 ? (
-            <EmptyState icon={Gavel} title="No bids yet" description="No bids have been received yet." />
+              {bids.length === 0 ? (
+                <EmptyState icon={Gavel} title="No bids received yet" description="Competing EVUs will submit commercial and driver takeover offers." />
+              ) : (
+                <div className="space-y-3">
+                  {bids.map((bid) => (
+                    <Card
+                      key={bid.id}
+                      className={
+                        bid.status === BidStatus.ACCEPTED
+                          ? "border-emerald-400 bg-emerald-50/40 shadow-sm"
+                          : bid.status === BidStatus.REJECTED
+                          ? "border-slate-200 opacity-50 bg-slate-50"
+                          : "border-slate-200 shadow-2xs hover:border-slate-300"
+                      }
+                    >
+                      <CardContent className="p-4">
+                        <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <p className="font-bold text-slate-950 text-sm">{bid.bidderCompany}</p>
+                              <span className="font-mono text-[11px] px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 font-semibold border">
+                                {bid.bidderEvuCode}
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-slate-500 mt-0.5">Offer ID: {bid.id}</p>
+                          </div>
+                          <div className="flex items-center gap-2.5">
+                            <StatusBadge status={bid.status} />
+                            <span className="text-lg font-bold text-primary font-mono">{formatCurrency(bid.priceOffer)}</span>
+                          </div>
+                        </div>
+
+                        <div className="mb-3 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs rounded-md bg-slate-50 p-2.5 border border-slate-100">
+                          <div>
+                            <span className="text-slate-400 block text-[10px] uppercase font-bold">Traction / Crew Details</span>
+                            <p className="font-medium text-slate-800 mt-0.5">{bid.locomotiveDetails}</p>
+                          </div>
+                          <div>
+                            <span className="text-slate-400 block text-[10px] uppercase font-bold">Driver ETA to Site</span>
+                            <p className="font-medium text-slate-800 mt-0.5">{bid.driverEta}</p>
+                          </div>
+                        </div>
+
+                        {bid.status === BidStatus.PENDING && !acceptedBidId && !cancelled && (
+                          <div className="flex flex-col sm:flex-row gap-2 pt-1">
+                            <Button size="sm" className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold" onClick={() => handleAcceptBid(bid.id)}>
+                              <CheckCircle className="h-4 w-4 mr-1.5" /> Accept Offer (Lock 10 Min)
+                            </Button>
+                            <Button size="sm" variant="outline" className="text-destructive border-slate-200 hover:bg-red-50" onClick={() => handleRejectBid(bid.id)}>
+                              Reject
+                            </Button>
+                          </div>
+                        )}
+
+                        {bid.status === BidStatus.ACCEPTED && (
+                          <div className="flex items-center gap-2 rounded-md bg-emerald-100/70 border border-emerald-300 px-3 py-2 text-xs text-emerald-900 font-medium">
+                            <CheckCircle className="h-4 w-4 text-emerald-700 shrink-0" />
+                            <span>Offer accepted — 10-minute reservation lock active. Competing bids are frozen.</span>
+                          </div>
+                        )}
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              )}
+            </>
           ) : (
-            <div className="space-y-3">
-              {bids.map((bid) => (
-                <Card key={bid.id} className={
-                  bid.status === BidStatus.ACCEPTED
-                    ? "border-success/50 bg-success/5"
-                    : bid.status === BidStatus.REJECTED
-                    ? "border-muted opacity-50"
-                    : ""
-                }>
-                  <CardContent className="p-4">
-                    <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
-                      <div>
-                        <p className="font-semibold">{bid.bidderCompany}</p>
-                        <p className="text-xs text-muted-foreground font-mono">EVU: {bid.bidderEvuCode} • {bid.id}</p>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <StatusBadge status={bid.status} />
-                        <span className="text-xl font-bold text-primary">{formatCurrency(bid.priceOffer)}</span>
-                      </div>
+            // ──────────────── COMPETING EVU PERSPECTIVE (BID PRIVACY ACTIVE) ────────────────
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                  <Lock className="h-4 w-4 text-[#2b79ff]" />
+                  Sealed Marketplace Tender
+                </h3>
+                <span className="text-[11px] text-slate-500 font-medium">Competition Privacy Protected</span>
+              </div>
+
+              {/* Notice explaining competitor bid confidentiality */}
+              <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-4 text-xs space-y-2">
+                <div className="flex items-center gap-2 font-bold text-blue-950">
+                  <Lock className="h-4 w-4 text-blue-600" />
+                  Bid count & competitor pricing is sealed
+                </div>
+                <p className="text-slate-600 leading-relaxed">
+                  Per antitrust regulations and DB InfraGO platform rules, EVUs cannot see how many bids other competitors have submitted or their commercial pricing. You may submit your best commercial offer and operational availability directly to <strong>{train.publisherCompany}</strong>.
+                </p>
+              </div>
+
+              {/* My submitted bid status (if already submitted) */}
+              {myBid ? (
+                <Card className="border-slate-200 shadow-sm bg-white">
+                  <CardHeader className="pb-3 border-b border-slate-100">
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="text-sm font-bold text-slate-900">Your Submitted Offer ({myBid.id})</CardTitle>
+                      <StatusBadge status={myBid.status} />
                     </div>
-
-                    <div className="mb-3 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
-                      <div>
-                        <p className="text-xs text-muted-foreground">Locomotive</p>
-                        <p className="font-medium">{bid.locomotiveDetails}</p>
-                      </div>
-                      <div>
-                        <p className="text-xs text-muted-foreground">Driver ETA</p>
-                        <p className="font-medium">{bid.driverEta}</p>
-                      </div>
+                  </CardHeader>
+                  <CardContent className="pt-3 space-y-3 text-xs">
+                    <div className="flex justify-between items-center bg-slate-50 p-2.5 rounded-md border border-slate-100">
+                      <span className="text-slate-500">Your Price Offer:</span>
+                      <span className="font-mono text-base font-bold text-primary">{formatCurrency(myBid.priceOffer)}</span>
                     </div>
-
-                    {bid.status === BidStatus.PENDING && !acceptedBidId && !cancelled && (
-                      <div className="flex flex-col gap-2 sm:flex-row">
-                        <Button size="sm" className="flex-1" onClick={() => handleAcceptBid(bid.id)}>
-                          <CheckCircle className="h-4 w-4 mr-1" /> Accept Offer
-                        </Button>
-                        <Button size="sm" variant="outline" className="flex-1 text-destructive" onClick={() => handleRejectBid(bid.id)}>
-                          Reject
-                        </Button>
-                      </div>
-                    )}
-
-                    {bid.status === BidStatus.ACCEPTED && (
-                      <div className="flex items-center gap-2 rounded-md bg-success/10 px-3 py-2 text-sm text-success">
-                        <CheckCircle className="h-4 w-4" />
-                        <span className="font-medium">Offer accepted — 10-minute reservation lock active</span>
-                      </div>
-                    )}
+                    <div>
+                      <span className="text-slate-500 block">Locomotive & Driver Details:</span>
+                      <p className="font-medium text-slate-800 mt-0.5">{myBid.locomotiveDetails}</p>
+                    </div>
+                    <div>
+                      <span className="text-slate-500 block">Driver ETA to {train.operatingPoint}:</span>
+                      <p className="font-medium text-slate-800 mt-0.5">{myBid.driverEta}</p>
+                    </div>
                   </CardContent>
                 </Card>
-              ))}
+              ) : (
+                <div className="rounded-xl border border-dashed border-slate-300 p-6 text-center bg-slate-50/50">
+                  <Gavel className="h-8 w-8 text-slate-400 mx-auto mb-2" />
+                  <p className="text-sm font-bold text-slate-800">You have not submitted an offer yet</p>
+                  <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
+                    Submit your available locomotive class and certified train driver to take over train {train.trainNumber}.
+                  </p>
+                  <Button
+                    onClick={() => setBidDrawerOpen(true)}
+                    className="mt-4 bg-[#2b79ff] text-white hover:bg-[#1f69ea] font-semibold"
+                  >
+                    <Plus className="h-4 w-4 mr-1" /> Place Takeover Bid
+                  </Button>
+                </div>
+              )}
             </div>
           )}
         </div>
 
-        {/* Bid action panel */}
-        <div className="lg:col-span-2">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base flex items-center gap-2">
-                <Euro className="h-4 w-4" />
-                Place Takeover Bid
+        {/* Right Side: Action Panel */}
+        <div className="lg:col-span-2 space-y-4">
+          <Card className="border-slate-200 shadow-sm bg-white">
+            <CardHeader className="pb-3 border-b border-slate-100">
+              <CardTitle className="text-base font-bold flex items-center gap-2 text-slate-900">
+                <Euro className="h-4 w-4 text-[#2b79ff]" />
+                Submit Takeover Offer
               </CardTitle>
-              <CardDescription>Submit your bid to take over this stranded train.</CardDescription>
+              <CardDescription>
+                Provide commercial price, replacement traction and certified crew ETA.
+              </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-3">
-              <p className="text-sm text-muted-foreground">Open the structured offer sheet to provide price, locomotive and driver availability.</p>
-              <Button className="w-full" onClick={() => setBidDrawerOpen(true)} disabled={cancelled || !!acceptedBidId}>
-                <Plus className="mr-1 h-4 w-4" /> Place takeover bid
+            <CardContent className="pt-4 space-y-3">
+              <p className="text-xs text-slate-600">
+                Offers are reviewed in real-time by {train.publisherCompany}. If accepted, a 10-minute exclusivity lock will secure your takeover.
+              </p>
+              <Button
+                className="w-full bg-[#2b79ff] text-white hover:bg-[#1f69ea] font-semibold"
+                onClick={() => setBidDrawerOpen(true)}
+                disabled={cancelled || !!acceptedBidId}
+              >
+                <Plus className="mr-1.5 h-4 w-4" /> Place takeover bid
               </Button>
-              {bidSubmitted && <p className="rounded-md bg-success/10 px-3 py-2 text-sm text-success">Your bid was submitted for review.</p>}
+              {bidSubmitted && (
+                <div className="rounded-md bg-emerald-50 border border-emerald-200 p-2.5 text-xs text-emerald-800 font-medium">
+                  Your bid was successfully transmitted to the publishing EVU.
+                </div>
+              )}
             </CardContent>
           </Card>
 
-          {/* Cancel Request */}
-          <Card className="mt-4">
-            <CardContent className="p-4">
-              <div className="flex items-start gap-2">
-                <AlertTriangle className="h-4 w-4 text-destructive mt-0.5 shrink-0" />
-                <div>
-                  <p className="text-sm font-medium">Cancel this request?</p>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Cancellation is irreversible and will notify all bidders.
-                  </p>
-                  <Button variant="destructive" size="sm" className="mt-3" disabled={cancelled} onClick={() => setCancelDialogOpen(true)}>
-                    Cancel Request
-                  </Button>
+          {/* Cancellation Control for Publisher */}
+          {isPublisher && (
+            <Card className="border-slate-200 shadow-sm bg-white">
+              <CardContent className="p-4">
+                <div className="flex items-start gap-2.5">
+                  <AlertTriangle className="h-4 w-4 text-destructive mt-0.5 shrink-0" />
+                  <div>
+                    <p className="text-xs font-bold text-slate-900">Cancel Stranded Train Request?</p>
+                    <p className="text-[11px] text-slate-500 mt-0.5">
+                      Cancellation will withdraw the request and notify all participating EVUs.
+                    </p>
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      className="mt-3 text-xs"
+                      disabled={cancelled}
+                      onClick={() => setCancelDialogOpen(true)}
+                    >
+                      Cancel Request
+                    </Button>
+                  </div>
                 </div>
-              </div>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
+          )}
         </div>
       </div>
 
+      {/* Bid Submission Drawer */}
       <Sheet open={bidDrawerOpen} onOpenChange={setBidDrawerOpen}>
         <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-lg">
           <SheetHeader>
-            <SheetTitle className="flex items-center gap-2"><Euro className="h-5 w-5 text-primary" /> Place takeover bid</SheetTitle>
-            <SheetDescription>Offer for {train.trainNumber}. The publisher will receive your commercial and operational details.</SheetDescription>
+            <SheetTitle className="flex items-center gap-2 text-slate-900">
+              <Euro className="h-5 w-5 text-primary" /> Place Takeover Bid
+            </SheetTitle>
+            <SheetDescription>
+              Submit commercial offer for {train.trainNumber} ({train.stationName} → {train.destinationStation}).
+            </SheetDescription>
           </SheetHeader>
+
           <form onSubmit={handleSubmit(onSubmitBid)} className="mt-6 space-y-5">
-            <div className="rounded-lg border bg-muted/40 p-3 text-sm"><p className="font-medium">{train.stationName} → {train.destinationStation}</p><p className="mt-1 text-xs text-muted-foreground">{train.totalWeight}t · {train.numberOfWagons} wagons · {train.locomotiveClass}</p></div>
-            <div className="space-y-2"><Label htmlFor="priceOffer">Price offer (€) *</Label><Input id="priceOffer" type="number" placeholder="e.g. 3500" {...register("priceOffer", { valueAsNumber: true })} />{errors.priceOffer && <p className="text-xs text-destructive">{errors.priceOffer.message}</p>}</div>
-            <div className="space-y-2"><Label htmlFor="locomotiveDetails">Available locomotive details *</Label><Textarea id="locomotiveDetails" rows={4} placeholder="Class, location, power and availability" {...register("locomotiveDetails")} />{errors.locomotiveDetails && <p className="text-xs text-destructive">{errors.locomotiveDetails.message}</p>}</div>
-            <div className="space-y-2"><Label htmlFor="driverEta">Driver ETA *</Label><Input id="driverEta" placeholder="e.g. 45 minutes" {...register("driverEta")} />{errors.driverEta && <p className="text-xs text-destructive">{errors.driverEta.message}</p>}</div>
-            <SheetFooter className="pt-2"><Button type="button" variant="outline" onClick={closeBidDrawer}>Discard</Button><Button type="submit" disabled={isSubmitting}>{isSubmitting ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Submitting</> : "Submit bid"}</Button></SheetFooter>
+            <div className="rounded-lg border bg-slate-50 p-3 text-xs space-y-1">
+              <p className="font-bold text-slate-900">{train.stationName} [{train.operatingPoint}] → {train.destinationStation} [{train.destinationOperatingPoint}]</p>
+              <p className="text-slate-600">ETD: {formatDateTime(train.requiredDeparture)} · ETA: {formatDateTime(train.requiredArrival)}</p>
+              <p className="text-slate-600">{train.trainLength}m · {train.totalWeight}t · {train.numberOfWagons} wagons · {train.traction}</p>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="priceOffer" className="text-xs font-semibold text-slate-700">Price offer (€) *</Label>
+              <Input
+                id="priceOffer"
+                type="number"
+                placeholder="e.g. 3800"
+                className="bg-white font-mono"
+                {...register("priceOffer", { valueAsNumber: true })}
+              />
+              {errors.priceOffer && <p className="text-xs text-destructive">{errors.priceOffer.message}</p>}
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="locomotiveDetails" className="text-xs font-semibold text-slate-700">Available Locomotive & Driver Crew *</Label>
+              <Textarea
+                id="locomotiveDetails"
+                rows={4}
+                placeholder="e.g. BR 193 Vectron AC, certified driver on standby at Maschen Depot"
+                className="bg-white"
+                {...register("locomotiveDetails")}
+              />
+              {errors.locomotiveDetails && <p className="text-xs text-destructive">{errors.locomotiveDetails.message}</p>}
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="driverEta" className="text-xs font-semibold text-slate-700">Driver ETA to {train.operatingPoint} *</Label>
+              <Input
+                id="driverEta"
+                placeholder="e.g. 35 minutes"
+                className="bg-white font-mono"
+                {...register("driverEta")}
+              />
+              {errors.driverEta && <p className="text-xs text-destructive">{errors.driverEta.message}</p>}
+            </div>
+
+            <SheetFooter className="pt-3">
+              <Button type="button" variant="outline" onClick={() => setBidDrawerOpen(false)}>
+                Discard
+              </Button>
+              <Button type="submit" className="bg-[#2b79ff] text-white hover:bg-[#1f69ea] font-semibold" disabled={isSubmitting}>
+                {isSubmitting ? (
+                  <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Transmitting...</>
+                ) : (
+                  "Submit Sealed Offer"
+                )}
+              </Button>
+            </SheetFooter>
           </form>
         </SheetContent>
       </Sheet>
 
+      {/* Cancel Dialog */}
       <Dialog open={cancelDialogOpen} onOpenChange={setCancelDialogOpen}>
         <DialogContent>
-          <DialogHeader><DialogTitle className="flex items-center gap-2"><AlertTriangle className="h-5 w-5 text-destructive" /> Cancel train request?</DialogTitle><DialogDescription>This will close {train.trainNumber}, reject any pending offers and notify all bidders. This cannot be undone.</DialogDescription></DialogHeader>
-          <DialogFooter><Button variant="outline" onClick={() => setCancelDialogOpen(false)}>Keep request</Button><Button variant="destructive" onClick={() => { setCancelled(true); setCancelDialogOpen(false); }}><XCircle className="mr-1 h-4 w-4" /> Cancel request</Button></DialogFooter>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-destructive">
+              <AlertTriangle className="h-5 w-5 text-destructive" /> Cancel Stranded Train Request?
+            </DialogTitle>
+            <DialogDescription>
+              This will withdraw {train.trainNumber}, reject any pending offers, and notify all bidding EVUs. This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setCancelDialogOpen(false)}>Keep Request</Button>
+            <Button variant="destructive" onClick={() => { setCancelled(true); setCancelDialogOpen(false); }}>
+              <XCircle className="mr-1.5 h-4 w-4" /> Cancel Request
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

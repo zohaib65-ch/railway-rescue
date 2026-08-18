@@ -45,25 +45,25 @@ export function LoginPage() {
   // Demo credentials for auto-fill
   const demoAccounts = [
     {
-      label: locale === "en" ? "Admin" : "Admin",
+      label: "Admin",
       email: "admin@test.com",
       password: "password123",
       role: "admin",
     },
     {
-      label: locale === "en" ? "FLIXTrain (Bidding)" : "FLIXTrain (Bidding)",
+      label: "Railpool (Bidding)",
       email: "bidding@flixtrain.de",
       password: "password123",
       role: "evu-bidding",
     },
     {
-      label: locale === "en" ? "Inspector (WTÜ)" : "Inspektor (WTÜ)",
+      label: "Inspector (WTÜ)",
       email: "inspector@wtu.de",
       password: "password123",
       role: "wtu-inspector",
     },
     {
-      label: locale === "en" ? "DB (Publishing)" : "DB (Publishing)",
+      label: "DB Cargo (Publishing)",
       email: "dispatch@db.de",
       password: "password123",
       role: "evu-publishing",

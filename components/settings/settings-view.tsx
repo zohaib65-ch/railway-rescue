@@ -8,13 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export function SettingsView() {
@@ -39,14 +33,20 @@ export function SettingsView() {
   };
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6">
+    <div className="p-6 space-y-6">
       <PageHeader title="Settings" description="Manage your account and platform preferences" />
 
       <Tabs defaultValue="profile" className="space-y-6">
         <TabsList>
-          <TabsTrigger value="profile" className="gap-1.5"><User className="h-3.5 w-3.5" /> Profile</TabsTrigger>
-          <TabsTrigger value="security" className="gap-1.5"><Lock className="h-3.5 w-3.5" /> Security</TabsTrigger>
-          <TabsTrigger value="notifications" className="gap-1.5"><Bell className="h-3.5 w-3.5" /> Notifications</TabsTrigger>
+          <TabsTrigger value="profile" className="gap-1.5">
+            <User className="h-3.5 w-3.5" /> Profile
+          </TabsTrigger>
+          <TabsTrigger value="security" className="gap-1.5">
+            <Lock className="h-3.5 w-3.5" /> Security
+          </TabsTrigger>
+          <TabsTrigger value="notifications" className="gap-1.5">
+            <Bell className="h-3.5 w-3.5" /> Notifications
+          </TabsTrigger>
         </TabsList>
 
         {/* Profile */}
@@ -138,9 +138,13 @@ export function SettingsView() {
           <div className="flex items-center gap-3">
             <Button onClick={handleSave} disabled={isSaving}>
               {isSaving ? (
-                <span className="flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" /> Saving...</span>
+                <span className="flex items-center gap-2">
+                  <Loader2 className="h-4 w-4 animate-spin" /> Saving...
+                </span>
               ) : saved ? (
-                <span className="flex items-center gap-2"><CheckCircle className="h-4 w-4" /> Saved</span>
+                <span className="flex items-center gap-2">
+                  <CheckCircle className="h-4 w-4" /> Saved
+                </span>
               ) : (
                 "Save Changes"
               )}
@@ -169,7 +173,23 @@ export function SettingsView() {
                 <Label htmlFor="confirmNewPassword">Confirm New Password</Label>
                 <Input id="confirmNewPassword" type="password" />
               </div>
-              <div className="flex flex-wrap items-center gap-3"><Button type="button" onClick={handlePasswordUpdate} disabled={isSaving}>{isSaving ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Updating...</> : "Update Password"}</Button>{passwordUpdated && <span className="flex items-center gap-1 text-sm text-success"><CheckCircle className="h-4 w-4" /> Password updated</span>}</div>
+              <div className="flex flex-wrap items-center gap-3">
+                <Button type="button" onClick={handlePasswordUpdate} disabled={isSaving}>
+                  {isSaving ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Updating...
+                    </>
+                  ) : (
+                    "Update Password"
+                  )}
+                </Button>
+                {passwordUpdated && (
+                  <span className="flex items-center gap-1 text-sm text-success">
+                    <CheckCircle className="h-4 w-4" /> Password updated
+                  </span>
+                )}
+              </div>
             </CardContent>
           </Card>
 
@@ -184,9 +204,13 @@ export function SettingsView() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm font-medium">Authenticator App</p>
-                  <p className="text-xs text-muted-foreground">{twoFactorConfigured ? "Authenticator app is configured for this account." : "Use an app like Google Authenticator or Authy"}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {twoFactorConfigured ? "Authenticator app is configured for this account." : "Use an app like Google Authenticator or Authy"}
+                  </p>
                 </div>
-                <Button variant="outline" size="sm" onClick={() => setTwoFactorConfigured((value) => !value)}>{twoFactorConfigured ? "Configured" : "Configure"}</Button>
+                <Button variant="outline" size="sm" onClick={() => setTwoFactorConfigured((value) => !value)}>
+                  {twoFactorConfigured ? "Configured" : "Configure"}
+                </Button>
               </div>
             </CardContent>
           </Card>
@@ -241,7 +265,9 @@ export function SettingsView() {
               <Separator />
               <Button onClick={handleSave} disabled={isSaving}>
                 {isSaving ? (
-                  <span className="flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" /> Saving...</span>
+                  <span className="flex items-center gap-2">
+                    <Loader2 className="h-4 w-4 animate-spin" /> Saving...
+                  </span>
                 ) : (
                   "Save Preferences"
                 )}

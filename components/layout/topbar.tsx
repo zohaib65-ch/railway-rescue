@@ -2,26 +2,11 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import {
-  Bell,
-  CalendarDays,
-  CheckCheck,
-  ChevronLeft,
-  ChevronRight,
-  Globe,
-  Menu,
-  Train,
-} from "lucide-react";
+import { Bell, CalendarDays, CheckCheck, ChevronLeft, ChevronRight, Globe, Menu, Train, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/components/i18n/locale-provider";
 import { usePlatformFilters, type RequestFilter } from "@/components/layout/platform-filters-provider";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -106,10 +91,7 @@ export function Topbar({ userName, userRole, onMenuClick }: TopbarProps) {
     next.setDate(next.getDate() + amount);
     setDate(next);
   };
-  const chooseNotification = (id: string) =>
-    setNotifications((items) =>
-      items.map((item) => (item.id === id ? { ...item, unread: false } : item)),
-    );
+  const chooseNotification = (id: string) => setNotifications((items) => items.map((item) => (item.id === id ? { ...item, unread: false } : item)));
   return (
     <header className="sticky top-0 z-40 flex min-h-[72px] items-center gap-2 border-b border-slate-700/80 bg-[#0d1727] px-3 py-2 text-slate-100 shadow-[0_1px_0_rgba(148,163,184,0.08)] sm:gap-3 sm:px-5">
       <Button
@@ -133,177 +115,146 @@ export function Topbar({ userName, userRole, onMenuClick }: TopbarProps) {
         <div className="hidden items-center gap-2 xl:flex">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                className="h-auto gap-2 rounded-lg border border-slate-700 bg-slate-800/70 px-3 py-2 text-sm text-slate-200 hover:bg-slate-800"
+              <button
+                type="button"
+                className="flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-2 text-sm text-slate-100 hover:bg-slate-700 hover:border-slate-600 transition-all cursor-pointer select-none"
               >
-                <span className="text-[11px] uppercase tracking-[0.12em] text-slate-400">
-                  {tr("topbar.date")}
-                </span>
-                <CalendarDays className="h-4 w-4" />
+                <span className="text-[11px] uppercase tracking-[0.12em] text-slate-400 font-bold">{tr("topbar.date")}</span>
+                <CalendarDays className="h-4 w-4 text-[#2b79ff]" />
                 <span className="font-medium text-slate-100">{dateLabel}</span>
-              </Button>
+              </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-72 p-3">
+            <DropdownMenuContent align="start" className="w-72 p-3 bg-white border-slate-200">
               <DropdownMenuLabel>{tr("topbar.selectDate")}</DropdownMenuLabel>
               <div className="mt-2 flex items-center gap-1">
-                <Button
-                  size="icon"
-                  variant="outline"
-                  className="h-8 w-8"
-                  onClick={() => moveDay(-1)}
-                  aria-label={tr("topbar.previousDay")}
-                >
+                <Button size="icon" variant="outline" className="h-8 w-8 cursor-pointer" onClick={() => moveDay(-1)} aria-label={tr("topbar.previousDay")}>
                   <ChevronLeft className="h-4 w-4" />
                 </Button>
                 <input
                   aria-label="Operational date"
                   type="date"
                   value={toInputDate(date)}
-                  onChange={(event) =>
-                    setDate(new Date(`${event.target.value}T12:00:00`))
-                  }
-                  className="h-8 flex-1 rounded-md border bg-background px-2 text-sm"
+                  onChange={(event) => setDate(new Date(`${event.target.value}T12:00:00`))}
+                  className="h-8 flex-1 rounded-md border border-slate-300 bg-white px-2 text-sm"
                 />
-                <Button
-                  size="icon"
-                  variant="outline"
-                  className="h-8 w-8"
-                  onClick={() => moveDay(1)}
-                  aria-label={tr("topbar.nextDay")}
-                >
+                <Button size="icon" variant="outline" className="h-8 w-8 cursor-pointer" onClick={() => moveDay(1)} aria-label={tr("topbar.nextDay")}>
                   <ChevronRight className="h-4 w-4" />
                 </Button>
               </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="mt-2 w-full"
-                onClick={() => setDate(new Date())}
-              >
+              <Button variant="ghost" size="sm" className="mt-2 w-full cursor-pointer text-slate-700 hover:bg-slate-100" onClick={() => setDate(new Date())}>
                 {tr("topbar.today")}
               </Button>
             </DropdownMenuContent>
           </DropdownMenu>
+
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                className="h-auto gap-2 rounded-lg border border-slate-700 bg-slate-800/70 px-3 py-2 text-sm text-slate-200 hover:bg-slate-800"
+              <button
+                type="button"
+                className="flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-2 text-sm text-slate-100 hover:bg-slate-700 hover:border-slate-600 transition-all cursor-pointer select-none"
               >
-                <span className="text-[11px] uppercase tracking-[0.12em] text-slate-400">
-                  {tr("topbar.region")}
+                <span className="text-[11px] uppercase tracking-[0.12em] text-slate-400 font-bold">{tr("topbar.region")}</span>
+                <span className="font-medium text-slate-100">
+                  {tr(selectedRegions.length ? `region.${selectedRegions[0].toLowerCase().replace("ü", "ue")}` : "topbar.allRegions")}
                 </span>
-                <span className="font-medium text-slate-100">{tr(selectedRegions.length ? `region.${selectedRegions[0].toLowerCase().replace("ü", "ue")}` : "topbar.allRegions")}</span>
-              </Button>
+              </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="start">
+            <DropdownMenuContent align="start" className="bg-white border-slate-200">
               {regions.map((item) => (
-                <DropdownMenuItem key={item.key} onClick={() => setRegions(item.value ? [item.value] : [])}>
+                <DropdownMenuItem key={item.key} onClick={() => setRegions(item.value ? [item.value] : [])} className="cursor-pointer">
                   {tr(item.key)}
                   {(item.value ? selectedRegions.includes(item.value) : selectedRegions.length === 0) && (
-                    <span className="ml-auto text-primary">✓</span>
+                    <span className="ml-auto text-[#2b79ff] font-bold">✓</span>
                   )}
                 </DropdownMenuItem>
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
+
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                className="h-auto gap-2 rounded-lg border border-slate-700 bg-slate-800/70 px-3 py-2 text-sm text-slate-200 hover:bg-slate-800"
+              <button
+                type="button"
+                className="flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-2 text-sm text-slate-100 hover:bg-slate-700 hover:border-slate-600 transition-all cursor-pointer select-none"
               >
-                <span className="text-[11px] uppercase tracking-[0.12em] text-slate-400">
-                  {tr("topbar.request")}
-                </span>
+                <span className="text-[11px] uppercase tracking-[0.12em] text-slate-400 font-bold">{tr("topbar.request")}</span>
                 <span className="font-medium text-slate-100">
                   {tr(requestTypes.find((item) => item.value === requestFilter)?.key ?? "topbar.all")}
                 </span>
-              </Button>
+              </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="start">
+            <DropdownMenuContent align="start" className="bg-white border-slate-200">
               {requestTypes.map((item) => (
-                <DropdownMenuItem
-                  key={item.value}
-                  onClick={() => setRequestFilter(item.value)}
-                >
+                <DropdownMenuItem key={item.value} onClick={() => setRequestFilter(item.value)} className="cursor-pointer">
                   {tr(item.key)}
-                  {requestFilter === item.value && (
-                    <span className="ml-auto text-primary">✓</span>
-                  )}
+                  {requestFilter === item.value && <span className="ml-auto text-[#2b79ff] font-bold">✓</span>}
                 </DropdownMenuItem>
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
+
         <div className="flex items-center gap-1.5 sm:gap-3">
           <span className="hidden rounded-full border border-slate-700 bg-slate-800/80 px-3 py-1.5 font-mono text-[10px] font-medium uppercase tracking-wide text-slate-300 sm:inline">
             {userRole.replaceAll("_", " ")}
           </span>
+
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
+              <button
+                type="button"
                 aria-label={tr("language")}
-                className="h-9 w-9 rounded-full text-slate-200 hover:bg-slate-800"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-700/80 bg-slate-800/80 text-slate-200 hover:bg-slate-700 hover:text-white transition-all cursor-pointer"
               >
-                <Globe className="h-4 w-4" />
-              </Button>
+                <Globe className="h-4 w-4 text-slate-200" />
+              </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
+            <DropdownMenuContent align="end" className="bg-white border-slate-200">
               <DropdownMenuLabel>{tr("language")}</DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => setLocale("en")}>
-                🇬🇧 {tr("language.english")}{" "}
-                {locale === "en" && <span className="ml-auto">✓</span>}
+              <DropdownMenuItem onClick={() => setLocale("en")} className="cursor-pointer">
+                🇬🇧 {tr("language.english")} {locale === "en" && <span className="ml-auto font-bold text-[#2b79ff]">✓</span>}
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setLocale("de")}>
-                🇩🇪 {tr("language.german")}{" "}
-                {locale === "de" && <span className="ml-auto">✓</span>}
+              <DropdownMenuItem onClick={() => setLocale("de")} className="cursor-pointer">
+                🇩🇪 {tr("language.german")} {locale === "de" && <span className="ml-auto font-bold text-[#2b79ff]">✓</span>}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-          <Button
-            variant="ghost"
-            size="icon"
+
+          <button
+            type="button"
             aria-label={`${tr("notifications.title")}${unread ? `, ${tr("notifications.new", { count: unread })}` : ""}`}
-            className="relative h-9 w-9 rounded-full text-slate-200 hover:bg-slate-800"
+            className="relative flex h-9 w-9 items-center justify-center rounded-full border border-slate-700/80 bg-slate-800/80 text-slate-200 hover:bg-slate-700 hover:text-white transition-all cursor-pointer"
             onClick={() => setNotificationsOpen(true)}
           >
-            <Bell className="h-4 w-4" />
-            {unread > 0 && (
-              <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-warning ring-2 ring-[#0d1727]" />
-            )}
-          </Button>
-          <div className="flex items-center gap-2 rounded-full border border-slate-700 bg-slate-800/80 px-2 py-1.5 sm:gap-3">
-            <Link
-              href="/app/settings"
-              aria-label="Open account settings"
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-700 text-xs font-semibold text-slate-100 transition-colors hover:bg-slate-600"
-            >
+            <Bell className="h-4 w-4 text-slate-200" />
+            {unread > 0 && <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-amber-400 ring-2 ring-[#0d1727]" />}
+          </button>
+
+          {/* User Profile / Settings Link */}
+          <Link
+            href="/app/settings"
+            aria-label="Open account settings"
+            className="flex items-center gap-2 rounded-full border border-slate-700 bg-slate-800/80 px-2 py-1.5 sm:px-2.5 sm:gap-2.5 transition-all hover:border-slate-500 hover:bg-slate-700 group cursor-pointer"
+            title="Manage Account Settings"
+          >
+            <div className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-[#2b79ff] to-[#175ad0] text-xs font-bold text-white shadow-xs">
               {userName
                 .split(" ")
                 .map((name) => name[0])
+                .slice(0, 2)
                 .join("")}
-            </Link>
-            <div className="hidden min-w-0 pr-1 text-left lg:block">
-              <div className="truncate text-sm font-medium text-white">
-                {userName}
-              </div>
-              <div className="truncate text-[10px] uppercase tracking-[0.12em] text-slate-400">
-                {userRole}
-              </div>
             </div>
-          </div>
+            <div className="hidden min-w-0 pr-1 text-left lg:block">
+              <div className="truncate text-xs font-bold text-white group-hover:text-sky-300 transition-colors">{userName}</div>
+              <div className="truncate text-[9px] uppercase tracking-[0.1em] text-slate-400">{userRole.replaceAll("_", " ")}</div>
+            </div>
+            <Settings className="hidden sm:block h-3.5 w-3.5 text-slate-400 group-hover:text-white transition-colors" />
+          </Link>
         </div>
       </div>
       <Sheet open={notificationsOpen} onOpenChange={setNotificationsOpen}>
-        <SheetContent
-          side="right"
-          className="w-full overflow-y-auto sm:max-w-md"
-        >
+        <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-md">
           <SheetHeader>
             <SheetTitle className="flex items-center justify-between gap-3">
               {tr("notifications.title")}{" "}
@@ -311,20 +262,14 @@ export function Topbar({ userName, userRole, onMenuClick }: TopbarProps) {
                 {tr("notifications.new", { count: unread })}
               </span>
             </SheetTitle>
-            <SheetDescription>
-              {tr("notifications.description")}
-            </SheetDescription>
+            <SheetDescription>{tr("notifications.description")}</SheetDescription>
           </SheetHeader>
           <div className="mt-6 flex justify-end">
             <Button
               size="sm"
               variant="outline"
               disabled={unread === 0}
-              onClick={() =>
-                setNotifications((items) =>
-                  items.map((item) => ({ ...item, unread: false })),
-                )
-              }
+              onClick={() => setNotifications((items) => items.map((item) => ({ ...item, unread: false })))}
             >
               <CheckCheck className="mr-1 h-4 w-4" /> {tr("notifications.markRead")}
             </Button>
@@ -343,22 +288,14 @@ export function Topbar({ userName, userRole, onMenuClick }: TopbarProps) {
                 >
                   <div className="flex items-start justify-between gap-3">
                     <p className="text-sm font-semibold">{tr(item.titleKey)}</p>
-                    {item.unread && (
-                      <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary" />
-                    )}
+                    {item.unread && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary" />}
                   </div>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {tr(item.detailKey)}
-                  </p>
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    {tr(item.timeKey)}
-                  </p>
+                  <p className="mt-1 text-sm text-muted-foreground">{tr(item.detailKey)}</p>
+                  <p className="mt-2 text-xs text-muted-foreground">{tr(item.timeKey)}</p>
                 </Link>
               ))
             ) : (
-              <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
-                {tr("notifications.empty")}
-              </p>
+              <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">{tr("notifications.empty")}</p>
             )}
           </div>
         </SheetContent>

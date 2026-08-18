@@ -8,6 +8,7 @@ import {
   Train,
   FilePlus,
   Wrench,
+  Settings,
   UserCheck,
   FileSearch,
   ScrollText,
@@ -38,9 +39,10 @@ interface NavItem {
 const platformNav: NavItem[] = [
   { labelKey: "nav.dashboard", href: "/app/dashboard", icon: LayoutDashboard },
   { labelKey: "nav.network", href: "/app/dashboard?view=network", icon: Map, roles: [Role.EVU_PUBLISHING, Role.EVU_BIDDING, Role.ADMIN] },
-  { labelKey: "nav.trains", href: "/app/trains", icon: Train },
-  { labelKey: "nav.publish", href: "/app/trains/new", icon: FilePlus, roles: [Role.EVU_PUBLISHING, Role.ADMIN] },
-  { labelKey: "nav.technical", href: "/app/technical-services", icon: Wrench, roles: [Role.EVU_PUBLISHING, Role.WTU_INSPECTOR, Role.ADMIN] },
+  { labelKey: "nav.trains", href: "/app/trains", icon: Train, roles: [Role.EVU_PUBLISHING, Role.EVU_BIDDING, Role.ADMIN] },
+  { labelKey: "nav.publish", href: "/app/trains/new", icon: FilePlus, roles: [Role.EVU_PUBLISHING, Role.EVU_BIDDING, Role.ADMIN] },
+  { labelKey: "nav.technical", href: "/app/technical-services", icon: Wrench, roles: [Role.EVU_PUBLISHING, Role.EVU_BIDDING, Role.WTU_INSPECTOR, Role.ADMIN] },
+  { labelKey: "nav.settings", href: "/app/settings", icon: Settings },
 ];
 
 const adminNav: NavItem[] = [
