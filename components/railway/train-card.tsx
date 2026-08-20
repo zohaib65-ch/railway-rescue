@@ -1,17 +1,21 @@
-import { MapPin, Clock, ArrowRight, UserCheck, ShieldCheck, Zap } from "lucide-react";
+import Link from "next/link";
+import { MapPin, Clock, ArrowRight, UserCheck, ShieldCheck, Zap, ExternalLink } from "lucide-react";
 import { type TrainRequest } from "@/lib/data/trains";
 import { RequestType, LocomotiveRequirement } from "@/lib/constants/status";
 import { StatusBadge } from "@/components/status/status-badge";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 
 interface TrainCardProps {
   train: TrainRequest;
   isSelected?: boolean;
   isPublisher?: boolean;
   onClick?: () => void;
+  /** When true, shows an "Open Request" link button at the bottom */
+  linkToDetail?: boolean;
 }
 
-export function TrainCard({ train, isSelected, isPublisher = false, onClick }: TrainCardProps) {
+export function TrainCard({ train, isSelected, isPublisher = false, onClick, linkToDetail = false }: TrainCardProps) {
   // Format Date + Time
   const formatDateTime = (isoString: string) => {
     try {
@@ -32,7 +36,7 @@ export function TrainCard({ train, isSelected, isPublisher = false, onClick }: T
     if (train.requestType === RequestType.PERSONNEL_ONLY) {
       return {
         label: train.existingLocomotive
-          ? `Personnel only / existing loco ${train.existingLocomotive}`
+          ? `Personnel only (${train.existingLocomotive})`
           : "Personnel only required",
         badgeBg: "bg-blue-50 text-blue-700 border-blue-200",
         icon: UserCheck,
@@ -71,8 +75,7 @@ export function TrainCard({ train, isSelected, isPublisher = false, onClick }: T
   const ReqIcon = reqDisplay.icon;
 
   return (
-    <button
-      type="button"
+    <div
       onClick={onClick}
       className={cn(
         "w-full rounded-xl border p-3.5 text-left transition-all shadow-2xs cursor-pointer",
@@ -81,7 +84,7 @@ export function TrainCard({ train, isSelected, isPublisher = false, onClick }: T
           : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/80"
       )}
     >
-      {/* Header: Train Number + Status */}
+      {/* Header: Train Number + EVU + Status */}
       <div className="flex items-start justify-between gap-2">
         <div>
           <div className="flex items-center gap-2">
@@ -119,13 +122,13 @@ export function TrainCard({ train, isSelected, isPublisher = false, onClick }: T
         </div>
       </div>
 
-      {/* Parking window */}
+      {/* Parking + Weight + Wagons */}
       <div className="mt-1.5 flex items-center justify-between text-[10px] text-slate-600">
         <div className="flex items-center gap-1">
           <Clock className="h-3 w-3 text-slate-500" />
           <span>Parked from: <strong className="text-slate-700">{formatDateTime(train.parkedFrom)}</strong></span>
         </div>
-        <span className="font-mono text-slate-600">{train.totalWeight}t · {train.numberOfWagons} wgn</span>
+        <span className="font-mono text-slate-600">{train.trainLength}m · {train.totalWeight}t · {train.numberOfWagons} wgn</span>
       </div>
 
       {/* Bid Count — STRICTLY visible ONLY to publisher */}
@@ -137,6 +140,18 @@ export function TrainCard({ train, isSelected, isPublisher = false, onClick }: T
           <span className="text-[10px] text-slate-600">(Visible only to publisher)</span>
         </div>
       )}
-    </button>
+
+      {/* Open Request Link — shown when used in REQUESTS tab */}
+      {linkToDetail && (
+        <div className="mt-2.5 pt-2 border-t border-slate-100">
+          <Link href={`/app/trains/${train.id}/bids`} onClick={(e) => e.stopPropagation()}>
+            <Button size="sm" className="w-full bg-[#2b79ff] text-white hover:bg-[#1f69ea] font-semibold text-xs cursor-pointer">
+              <ExternalLink className="h-3.5 w-3.5 mr-1.5" />
+              Open Request
+            </Button>
+          </Link>
+        </div>
+      )}
+    </div>
   );
 }

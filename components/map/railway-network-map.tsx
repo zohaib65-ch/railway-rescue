@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, useMemo } from "react";
+import { useEffect, useRef, useState, useMemo, useCallback } from "react";
+import Link from "next/link";
 import {
-  Clock,
   Layers,
   MapPin,
   Minus,
@@ -10,12 +10,12 @@ import {
   Plus,
   RotateCcw,
   ShieldCheck,
-  Train as TrainIcon,
   Zap,
   UserCheck,
   ArrowRight,
   Maximize2,
   X,
+  ExternalLink,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/status/status-badge";
@@ -73,11 +73,10 @@ export function RailwayNetworkMap({ trains, selectedTrainId, onTrainSelect, filt
   }>({});
 
   const [mapReady, setMapReady] = useState(false);
-  const [showNetworkLines, setShowNetworkLines] = useState(true);
-  const [showBoundaries, setShowBoundaries] = useState(true);
-  const [showOperatingPoints, setShowOperatingPoints] = useState(false);
   const [geodataLoaded, setGeodataLoaded] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  // Cluster popup state: which operating point cluster is expanded
+  const [clusterPopup, setClusterPopup] = useState<{ op: string; trains: TrainRequest[]; position: [number, number] } | null>(null);
 
   // Cached GeoJSON data
   const geodataRef = useRef<{
@@ -87,6 +86,35 @@ export function RailwayNetworkMap({ trains, selectedTrainId, onTrainSelect, filt
   }>({});
 
   const selectedTrain = useMemo(() => trains.find((t) => t.id === selectedTrainId), [trains, selectedTrainId]);
+
+  // Group trains by operating point for clustering
+  const trainsByOperatingPoint = useMemo(() => {
+    const grouped = new Map<string, TrainRequest[]>();
+    trains.forEach((train) => {
+      const key = train.operatingPoint;
+      if (!grouped.has(key)) grouped.set(key, []);
+      grouped.get(key)!.push(train);
+    });
+    return grouped;
+  }, [trains]);
+
+  // Auto-show operating points based on zoom level
+  const handleZoomChange = useCallback(() => {
+    const map = mapInstanceRef.current;
+    const operatingPoints = layerGroupsRef.current.operatingPoints;
+    if (!map || !operatingPoints) return;
+
+    const zoom = map.getZoom();
+    if (zoom >= 10) {
+      if (!map.hasLayer(operatingPoints)) {
+        operatingPoints.addTo(map);
+      }
+    } else {
+      if (map.hasLayer(operatingPoints)) {
+        map.removeLayer(operatingPoints);
+      }
+    }
+  }, []);
 
   // 1. Initialize Leaflet Map
   useEffect(() => {
@@ -121,9 +149,12 @@ export function RailwayNetworkMap({ trains, selectedTrainId, onTrainSelect, filt
       // Create Layer Groups
       layerGroupsRef.current.boundaries = L.layerGroup().addTo(map);
       layerGroupsRef.current.network = L.layerGroup().addTo(map);
-      layerGroupsRef.current.operatingPoints = L.layerGroup();
+      layerGroupsRef.current.operatingPoints = L.layerGroup(); // Not added by default — auto-added on zoom
       layerGroupsRef.current.selectedRoute = L.layerGroup().addTo(map);
       layerGroupsRef.current.markers = L.layerGroup().addTo(map);
+
+      // Listen for zoom to auto-show/hide DS100 operating points
+      map.on("zoomend", handleZoomChange);
 
       mapInstanceRef.current = map;
       setMapReady(true);
@@ -151,11 +182,12 @@ export function RailwayNetworkMap({ trains, selectedTrainId, onTrainSelect, filt
     return () => {
       isMounted = false;
       if (mapInstanceRef.current) {
+        mapInstanceRef.current.off("zoomend", handleZoomChange);
         mapInstanceRef.current.remove();
         mapInstanceRef.current = null;
       }
     };
-  }, []);
+  }, [handleZoomChange]);
 
   // 2. Render DB InfraGO Network & Boundaries Layers
   useEffect(() => {
@@ -163,10 +195,10 @@ export function RailwayNetworkMap({ trains, selectedTrainId, onTrainSelect, filt
 
     const { boundaries, network, operatingPoints } = layerGroupsRef.current;
 
-    // A) Regional Boundaries
+    // A) Regional Boundaries — always shown in background (no toggle)
     if (boundaries) {
       boundaries.clearLayers();
-      if (showBoundaries && geodataRef.current.boundaries) {
+      if (geodataRef.current.boundaries) {
         const boundaryLayer = L.geoJSON(geodataRef.current.boundaries as unknown as GeoJSON.GeoJsonObject, {
           style: (feature) => {
             const name = (feature?.properties as GeoFeatureProperties)?.name;
@@ -192,10 +224,10 @@ export function RailwayNetworkMap({ trains, selectedTrainId, onTrainSelect, filt
       }
     }
 
-    // B) Railway Network Lines (Streckennetz)
+    // B) Railway Network Lines (Streckennetz) — always shown
     if (network) {
       network.clearLayers();
-      if (showNetworkLines && geodataRef.current.network) {
+      if (geodataRef.current.network) {
         const networkLayer = L.geoJSON(geodataRef.current.network as unknown as GeoJSON.GeoJsonObject, {
           style: (feature) => {
             const isElectrified = (feature?.properties as GeoFeatureProperties)?.el === 1;
@@ -219,11 +251,10 @@ export function RailwayNetworkMap({ trains, selectedTrainId, onTrainSelect, filt
       }
     }
 
-    // C) Operating Points (DS100)
+    // C) Operating Points (DS100) — auto-shown on zoom ≥ 10
     if (operatingPoints) {
       operatingPoints.clearLayers();
-      if (showOperatingPoints && geodataRef.current.operatingPoints) {
-        // Show major hubs
+      if (geodataRef.current.operatingPoints) {
         const majorPoints =
           geodataRef.current.operatingPoints.features?.filter(
             (f) => f.properties?.type === "Bf" || f.properties?.type === "Bft",
@@ -244,81 +275,113 @@ export function RailwayNetworkMap({ trains, selectedTrainId, onTrainSelect, filt
             });
           operatingPoints.addLayer(marker);
         });
-
-        if (!mapInstanceRef.current.hasLayer(operatingPoints)) {
-          operatingPoints.addTo(mapInstanceRef.current);
-        }
-      } else {
-        if (mapInstanceRef.current.hasLayer(operatingPoints)) {
-          mapInstanceRef.current.removeLayer(operatingPoints);
-        }
       }
-    }
-  }, [mapReady, geodataLoaded, showNetworkLines, showBoundaries, showOperatingPoints, filteredRegions]);
 
-  // 3. Render Stranded Train Rescue Markers
+      // Trigger initial check
+      handleZoomChange();
+    }
+  }, [mapReady, geodataLoaded, filteredRegions, handleZoomChange]);
+
+  // 3. Render Stranded Train Rescue Markers (with clustering for same operating point)
   useEffect(() => {
     const markers = layerGroupsRef.current.markers;
     if (!mapReady || !L || !markers) return;
 
     markers.clearLayers();
 
-    trains.forEach((train) => {
-      const [lat, lng] = train.coordinates;
-      const isSelected = selectedTrainId === train.id;
+    // Process each operating point group
+    trainsByOperatingPoint.forEach((groupTrains, operatingPoint) => {
+      if (groupTrains.length === 0) return;
 
-      // Status color matching PDF specs
-      const colorBg =
-        train.status === TrainRequestStatus.AVAILABLE
-          ? "#dc2626"
-          : train.status === TrainRequestStatus.IN_RESERVATION
-            ? "#ea580c"
-            : train.status === TrainRequestStatus.ASSIGNED
-              ? "#16a34a"
-              : "#64748b";
+      // Use the first train's coordinates as the group position
+      const [lat, lng] = groupTrains[0].coordinates;
 
-      const html = `
-        <div class="group relative cursor-pointer select-none">
-          <div class="${train.status === TrainRequestStatus.AVAILABLE ? "rescue-marker-pulse" : ""} flex items-center justify-center rounded-full border-2 border-white shadow-lg transition-transform ${isSelected ? "scale-125 ring-4 ring-[#2b79ff]" : "hover:scale-110"}" style="background-color: ${colorBg}; width: ${isSelected ? "34px" : "28px"}; height: ${isSelected ? "34px" : "28px"};">
-            <svg class="h-3.5 w-3.5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-              <rect x="4" y="3" width="16" height="16" rx="2"></rect>
-              <path d="M4 11h16"></path>
-              <path d="M12 3v8"></path>
-              <path d="m8 19-2 3"></path>
-              <path d="m16 19 2 3"></path>
-            </svg>
+      if (groupTrains.length === 1) {
+        // Single train — render a normal marker
+        const train = groupTrains[0];
+        const isSelected = selectedTrainId === train.id;
+
+        const colorBg =
+          train.status === TrainRequestStatus.AVAILABLE
+            ? "#dc2626"
+            : train.status === TrainRequestStatus.IN_RESERVATION
+              ? "#ea580c"
+              : train.status === TrainRequestStatus.ASSIGNED
+                ? "#16a34a"
+                : "#64748b";
+
+        const html = `
+          <div class="group relative cursor-pointer select-none">
+            <div class="${train.status === TrainRequestStatus.AVAILABLE ? "rescue-marker-pulse" : ""} flex items-center justify-center rounded-full border-2 border-white shadow-lg transition-transform ${isSelected ? "scale-125 ring-4 ring-[#2b79ff]" : "hover:scale-110"}" style="background-color: ${colorBg}; width: ${isSelected ? "34px" : "28px"}; height: ${isSelected ? "34px" : "28px"};">
+              <svg class="h-3.5 w-3.5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <rect x="4" y="3" width="16" height="16" rx="2"></rect>
+                <path d="M4 11h16"></path>
+                <path d="M12 3v8"></path>
+                <path d="m8 19-2 3"></path>
+                <path d="m16 19 2 3"></path>
+              </svg>
+            </div>
+            <div class="absolute -bottom-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-slate-900/90 px-1.5 py-0.5 text-[10px] font-bold text-white shadow-md backdrop-blur border border-slate-700">
+              ${train.trainNumber} <span class="text-sky-400 font-mono font-bold">[${train.operatingPoint}]</span>
+            </div>
           </div>
-          <div class="absolute -bottom-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-slate-900/90 px-1.5 py-0.5 text-[10px] font-bold text-white shadow-md backdrop-blur border border-slate-700">
-            ${train.trainNumber} <span class="text-sky-400 font-mono font-bold">[${train.operatingPoint}]</span>
+        `;
+
+        const customIcon = L!.divIcon({
+          className: "custom-train-marker",
+          html,
+          iconSize: [34, 34],
+          iconAnchor: [17, 17],
+        });
+
+        const marker = L!.marker([lat, lng], { icon: customIcon }).on("click", () => {
+          onTrainSelect?.(train.id);
+        });
+
+        markers.addLayer(marker);
+      } else {
+        // Multiple trains at same operating point — render cluster marker
+        // Determine cluster color: pick the "highest priority" status color
+        const hasAvailable = groupTrains.some((t) => t.status === TrainRequestStatus.AVAILABLE);
+        const hasReservation = groupTrains.some((t) => t.status === TrainRequestStatus.IN_RESERVATION);
+        const clusterColor = hasAvailable ? "#dc2626" : hasReservation ? "#ea580c" : "#16a34a";
+
+        const clusterHtml = `
+          <div class="cursor-pointer select-none">
+            <div class="flex items-center justify-center rounded-full border-2 border-white shadow-lg hover:scale-110 transition-transform" style="background-color: ${clusterColor}; width: 36px; height: 36px;">
+              <span class="text-white text-sm font-bold">${groupTrains.length}</span>
+            </div>
+            <div class="absolute -bottom-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-slate-900/90 px-1.5 py-0.5 text-[10px] font-bold text-white shadow-md backdrop-blur border border-slate-700">
+              <span class="text-sky-400 font-mono font-bold">[${operatingPoint}]</span>
+            </div>
           </div>
-        </div>
-      `;
+        `;
 
-      const customIcon = L!.divIcon({
-        className: "custom-train-marker",
-        html,
-        iconSize: [34, 34],
-        iconAnchor: [17, 17],
-      });
+        const clusterIcon = L!.divIcon({
+          className: "custom-train-marker",
+          html: clusterHtml,
+          iconSize: [36, 36],
+          iconAnchor: [18, 18],
+        });
 
-      const marker = L!.marker([lat, lng], { icon: customIcon }).on("click", () => {
-        onTrainSelect?.(train.id);
-      });
+        const clusterMarker = L!.marker([lat, lng], { icon: clusterIcon }).on("click", () => {
+          setClusterPopup({
+            op: operatingPoint,
+            trains: groupTrains,
+            position: [lat, lng],
+          });
+        });
 
-      marker.bindTooltip(
-        `
-        <div class="p-1 text-xs">
-          <div class="font-bold text-slate-900">${train.trainNumber} · ${train.publisherCompany}</div>
-          <div class="text-slate-600">${train.stationName} [${train.operatingPoint}] → ${train.destinationStation} [${train.destinationOperatingPoint}]</div>
-          <div class="mt-1 font-mono text-[11px] text-blue-600">ETD: ${train.requiredDeparture.slice(11, 16)} · ETA: ${train.requiredArrival.slice(11, 16)}</div>
-        </div>
-        `,
-        { direction: "top", offset: [0, -18], className: "rounded-lg bg-white border border-slate-200 shadow-xl" },
-      );
+        // Tooltip showing station name
+        clusterMarker.bindTooltip(
+          `${groupTrains[0].stationName} [${operatingPoint}] — ${groupTrains.length} requests`,
+          { direction: "top", offset: [0, -18], className: "rounded-lg bg-white border border-slate-200 shadow-xl text-xs font-semibold px-2 py-1" },
+        );
 
-      markers.addLayer(marker);
+        markers.addLayer(clusterMarker);
+      }
     });
-  }, [mapReady, trains, selectedTrainId, onTrainSelect]);
+  }, [mapReady, trains, selectedTrainId, onTrainSelect, trainsByOperatingPoint]);
 
   // 4. Render Route for Selected Train
   useEffect(() => {
@@ -375,6 +438,15 @@ export function RailwayNetworkMap({ trains, selectedTrainId, onTrainSelect, filt
     }
   };
 
+  // Format time for compact preview
+  const formatCompactDateTime = (isoString: string) => {
+    try {
+      return isoString.slice(0, 16).replace("T", " ");
+    } catch {
+      return isoString;
+    }
+  };
+
   return (
     <section
       className={cn(
@@ -388,7 +460,7 @@ export function RailwayNetworkMap({ trains, selectedTrainId, onTrainSelect, filt
         <div>
           <div className="flex items-center gap-2">
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">DB InfraGO Operational Network</p>
-            <span className="rounded bg-sky-50 px-1.5 py-0.5 text-[10px] font-semibold text-sky-700 border border-sky-200">Trassenfinder Layer</span>
+            <span className="rounded bg-sky-50 px-1.5 py-0.5 text-[10px] font-semibold text-sky-700 border border-sky-200">DB InfraGO Network</span>
           </div>
           <h3 className="text-sm font-bold text-slate-900">{tr("map.title")}</h3>
         </div>
@@ -419,9 +491,8 @@ export function RailwayNetworkMap({ trains, selectedTrainId, onTrainSelect, filt
         {/* Leaflet DOM Node */}
         <div ref={mapContainerRef} className="absolute inset-0 h-full w-full z-0" />
 
-        {/* Layer & Navigation Floating Controls */}
+        {/* Zoom & Fullscreen Controls — Only essential controls */}
         <div className="absolute right-3 top-3 z-20 flex flex-col gap-1.5">
-          {/* Zoom Buttons */}
           <div className="flex flex-col gap-0.5 rounded-lg border border-slate-200 bg-white/95 p-1 shadow-md backdrop-blur">
             <Button
               size="icon"
@@ -463,127 +534,138 @@ export function RailwayNetworkMap({ trains, selectedTrainId, onTrainSelect, filt
             </Button>
           </div>
 
-          {/* Layer Visibility Toggles */}
-          <div className="rounded-lg border border-slate-200 bg-white/95 p-1.5 shadow-md backdrop-blur text-[11px] space-y-1 font-medium text-slate-700">
-            <div className="flex items-center gap-1 px-1 py-0.5 text-slate-400 uppercase tracking-wider text-[9px] font-bold">
-              <Layers className="h-3 w-3" /> Layers
+          {/* Minimal layer info badge */}
+          <div className="rounded-lg border border-slate-200 bg-white/95 px-2 py-1.5 shadow-md backdrop-blur text-[10px] font-medium text-slate-500">
+            <div className="flex items-center gap-1">
+              <Layers className="h-3 w-3" />
+              <span>Railway Network</span>
             </div>
-            <label className="flex items-center gap-1.5 px-1 cursor-pointer hover:text-slate-950">
-              <input
-                type="checkbox"
-                checked={showNetworkLines}
-                onChange={(e) => setShowNetworkLines(e.target.checked)}
-                className="rounded text-primary focus:ring-0"
-              />
-              <span>Streckennetz</span>
-            </label>
-            <label className="flex items-center gap-1.5 px-1 cursor-pointer hover:text-slate-950">
-              <input
-                type="checkbox"
-                checked={showBoundaries}
-                onChange={(e) => setShowBoundaries(e.target.checked)}
-                className="rounded text-primary focus:ring-0"
-              />
-              <span>OE Grenzen</span>
-            </label>
-            <label className="flex items-center gap-1.5 px-1 cursor-pointer hover:text-slate-950">
-              <input
-                type="checkbox"
-                checked={showOperatingPoints}
-                onChange={(e) => setShowOperatingPoints(e.target.checked)}
-                className="rounded text-primary focus:ring-0"
-              />
-              <span>DS100 Hubs</span>
-            </label>
           </div>
         </div>
 
-        {/* Selected Train Floating Inspector Card */}
-        {selectedTrain ? (
-          <div className="absolute bottom-3 left-3 right-3 z-20 rounded-xl border border-slate-200 bg-white/95 p-3.5 shadow-xl backdrop-blur sm:left-4 sm:right-auto sm:w-[420px]">
-            <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#2b79ff]/10 text-[#2b79ff]">
-                <TrainIcon className="h-5 w-5" />
+        {/* Cluster Popup — Shows list of trains at same operating point */}
+        {clusterPopup && (
+          <div className="absolute bottom-3 left-3 right-3 z-20 rounded-xl border border-slate-200 bg-white/95 p-3 shadow-xl backdrop-blur sm:left-4 sm:right-auto sm:w-[360px]">
+            <div className="flex items-center justify-between mb-2">
+              <div>
+                <p className="text-xs font-bold text-slate-900">
+                  {clusterPopup.trains[0]?.stationName}
+                  <span className="ml-1 text-sky-600 font-mono">[{clusterPopup.op}]</span>
+                </p>
+                <p className="text-[11px] text-slate-500">{clusterPopup.trains.length} requests at this location</p>
               </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <p className="text-sm font-bold text-slate-950 font-mono">{selectedTrain.trainNumber}</p>
-                    <p className="text-xs font-medium text-slate-500">{selectedTrain.publisherCompany}</p>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <StatusBadge status={selectedTrain.status} />
-                    <button
-                      type="button"
-                      onClick={() => onTrainSelect?.(null)}
-                      className="cursor-pointer rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors active:scale-95"
-                      title="Close preview"
-                      aria-label="Close preview"
-                    >
-                      <X className="h-4 w-4" />
-                    </button>
-                  </div>
-                </div>
-
-                {/* Requirement badge */}
-                <div className="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-800 border border-slate-200">
-                  {selectedTrain.requestType === RequestType.PERSONNEL_ONLY ? (
-                    <>
-                      <UserCheck className="h-3 w-3 text-blue-600" /> Personnel Only{" "}
-                      {selectedTrain.existingLocomotive && `(${selectedTrain.existingLocomotive})`}
-                    </>
-                  ) : selectedTrain.requestType === RequestType.LOCOMOTIVE_ONLY ? (
-                    <>
-                      <Zap className="h-3 w-3 text-amber-600" /> Locomotive Only ({selectedTrain.locomotiveRequirement})
-                    </>
-                  ) : (
-                    <>
-                      <ShieldCheck className="h-3 w-3 text-purple-600" /> Locomotive + Personnel ({selectedTrain.locomotiveRequirement})
-                    </>
-                  )}
-                </div>
-
-                {/* Origin -> Destination DS100 */}
-                <div className="mt-2.5 flex items-center gap-1.5 text-xs text-slate-800">
-                  <MapPin className="h-3.5 w-3.5 text-[#2b79ff] shrink-0" />
-                  <span className="font-semibold">
-                    {selectedTrain.stationName} <span className="text-slate-600 font-mono">[{selectedTrain.operatingPoint}]</span>
-                  </span>
-                  <ArrowRight className="h-3 w-3 text-slate-400 shrink-0" />
-                  <span className="text-slate-600">
-                    {selectedTrain.destinationStation} <span className="text-slate-600 font-mono">[{selectedTrain.destinationOperatingPoint}]</span>
-                  </span>
-                </div>
-
-                {/* ETD / ETA Timings */}
-                <div className="mt-2.5 grid grid-cols-2 gap-2 border-t border-slate-100 pt-2 text-[11px]">
-                  <div>
-                    <span className="text-slate-500 block text-[9px] uppercase font-bold">ETD (Req. Departure)</span>
-                    <span className="font-semibold text-slate-900 font-mono">{selectedTrain.requiredDeparture.slice(0, 16).replace("T", " ")}</span>
-                  </div>
-                  <div>
-                    <span className="text-slate-500 block text-[9px] uppercase font-bold">ETA (Req. Arrival)</span>
-                    <span className="font-semibold text-slate-900 font-mono">{selectedTrain.requiredArrival.slice(0, 16).replace("T", " ")}</span>
-                  </div>
-                </div>
-
-                <div className="mt-1.5 flex items-center justify-between text-[10px] text-slate-500 border-t border-slate-100 pt-1.5">
-                  <span className="flex items-center gap-1">
-                    <Clock className="h-3 w-3" /> Parked from: {selectedTrain.parkedFrom.slice(11, 16)}
-                  </span>
-                  <span>
-                    {selectedTrain.trainLength}m · {selectedTrain.totalWeight}t
-                  </span>
-                </div>
-              </div>
+              <button
+                type="button"
+                onClick={() => setClusterPopup(null)}
+                className="cursor-pointer rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="space-y-1.5 max-h-[200px] overflow-y-auto">
+              {clusterPopup.trains.map((train) => {
+                const colorBg =
+                  train.status === TrainRequestStatus.AVAILABLE
+                    ? "bg-red-500"
+                    : train.status === TrainRequestStatus.IN_RESERVATION
+                      ? "bg-orange-500"
+                      : "bg-green-500";
+                return (
+                  <button
+                    key={train.id}
+                    type="button"
+                    onClick={() => {
+                      onTrainSelect?.(train.id);
+                      setClusterPopup(null);
+                    }}
+                    className="w-full flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2 text-left text-xs hover:bg-slate-100 transition-colors cursor-pointer"
+                  >
+                    <span className={`h-2.5 w-2.5 rounded-full shrink-0 ${colorBg}`} />
+                    <span className="font-mono font-bold text-slate-900">{train.trainNumber}</span>
+                    <span className="text-slate-500 truncate flex-1">→ {train.destinationStation}</span>
+                    <StatusBadge status={train.status} />
+                  </button>
+                );
+              })}
             </div>
           </div>
-        ) : (
+        )}
+
+        {/* Compact Selected Train Preview Card */}
+        {selectedTrain && !clusterPopup ? (
+          <div className="absolute bottom-3 left-3 right-3 z-20 rounded-xl border border-slate-200 bg-white/95 p-3 shadow-xl backdrop-blur sm:left-4 sm:right-auto sm:w-[380px]">
+            <div className="flex items-start justify-between gap-2 mb-2">
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-bold text-slate-950 font-mono">{selectedTrain.trainNumber}</span>
+                <StatusBadge status={selectedTrain.status} />
+              </div>
+              <button
+                type="button"
+                onClick={() => onTrainSelect?.(null)}
+                className="cursor-pointer rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors active:scale-95"
+                title="Close preview"
+                aria-label="Close preview"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Location → Destination */}
+            <div className="flex items-center gap-1.5 text-xs text-slate-800">
+              <MapPin className="h-3.5 w-3.5 text-[#2b79ff] shrink-0" />
+              <span className="font-semibold truncate">
+                {selectedTrain.stationName} <span className="text-slate-500 font-mono">[{selectedTrain.operatingPoint}]</span>
+              </span>
+              <ArrowRight className="h-3 w-3 text-slate-400 shrink-0" />
+              <span className="text-slate-600 truncate">
+                {selectedTrain.destinationStation} <span className="font-mono">[{selectedTrain.destinationOperatingPoint}]</span>
+              </span>
+            </div>
+
+            {/* Required Service */}
+            <div className="mt-2 inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-800 border border-slate-200">
+              {selectedTrain.requestType === RequestType.PERSONNEL_ONLY ? (
+                <>
+                  <UserCheck className="h-3 w-3 text-blue-600" /> Personnel Only{" "}
+                  {selectedTrain.existingLocomotive && `(${selectedTrain.existingLocomotive})`}
+                </>
+              ) : selectedTrain.requestType === RequestType.LOCOMOTIVE_ONLY ? (
+                <>
+                  <Zap className="h-3 w-3 text-amber-600" /> Locomotive Only ({selectedTrain.locomotiveRequirement})
+                </>
+              ) : (
+                <>
+                  <ShieldCheck className="h-3 w-3 text-purple-600" /> Locomotive + Personnel ({selectedTrain.locomotiveRequirement})
+                </>
+              )}
+            </div>
+
+            {/* ETD */}
+            <div className="mt-2 flex items-center gap-3 text-[11px] text-slate-600">
+              <span>
+                <span className="text-slate-400 font-bold text-[9px] uppercase">ETD: </span>
+                <span className="font-mono font-semibold text-slate-900">{formatCompactDateTime(selectedTrain.requiredDeparture)}</span>
+              </span>
+              <span>
+                <span className="text-slate-400 font-bold text-[9px] uppercase">ETA: </span>
+                <span className="font-mono font-semibold text-slate-900">{formatCompactDateTime(selectedTrain.requiredArrival)}</span>
+              </span>
+            </div>
+
+            {/* Open Request Button */}
+            <Link href={`/app/trains/${selectedTrain.id}/bids`} className="block mt-2.5">
+              <Button size="sm" className="w-full bg-[#2b79ff] text-white hover:bg-[#1f69ea] font-semibold text-xs cursor-pointer">
+                <ExternalLink className="h-3.5 w-3.5 mr-1.5" />
+                Open Request
+              </Button>
+            </Link>
+          </div>
+        ) : !clusterPopup ? (
           <div className="absolute bottom-4 left-4 z-20 flex items-center gap-2 rounded-lg border border-slate-200 bg-white/90 px-3 py-2 text-xs font-medium text-slate-700 shadow-md backdrop-blur">
             <Navigation className="h-3.5 w-3.5 text-[#2b79ff]" />
-            Click any coloured rescue marker or station to inspect train request.
+            Click any coloured rescue marker to preview train request.
           </div>
-        )}
+        ) : null}
       </div>
     </section>
   );

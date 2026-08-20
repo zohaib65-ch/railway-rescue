@@ -160,8 +160,8 @@
   color: white;
 }
 
-/* ── Leaflet DB Trassenfinder Map Styling ── */
-@import "leaflet/dist/leaflet.css";
+/* ── Leaflet Core Styles (inlined to avoid PostCSS/Turbopack resolution issues) ── */
+/* Essential leaflet styles loaded via CDN link in layout.tsx */
 
 .leaflet-container {
   font-family: inherit !important;

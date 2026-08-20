@@ -1,11 +1,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
-  ArrowLeft,
   Clock,
   Weight,
   Train as TrainIcon,
@@ -158,18 +156,13 @@ export function BidsView() {
   const myBid = bids.find((b) => b.bidderId === "usr-current" || b.bidderCompany === "Railpool GmbH");
 
   return (
-    <div className="space-y-6 p-4 sm:p-6 max-w-6xl mx-auto">
+    <div className="space-y-6 p-4 sm:p-6 ">
       {/* Top Header + Role Switcher */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <PageHeader
           title={`${train.trainNumber} — Takeover Bids`}
           description={`${train.stationName} [${train.operatingPoint}] → ${train.destinationStation} [${train.destinationOperatingPoint}]`}
         >
-          <Link href="/app/dashboard">
-            <Button variant="ghost" size="sm" className="text-slate-600">
-              <ArrowLeft className="h-4 w-4 mr-1" /> Dashboard
-            </Button>
-          </Link>
         </PageHeader>
 
         {/* Role Toggle for Client Demo */}

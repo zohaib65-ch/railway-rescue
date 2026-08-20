@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname, useSearchParams, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
-  Map,
   Train,
   FilePlus,
   Wrench,
@@ -33,7 +32,6 @@ interface NavItem {
 
 const platformNav: NavItem[] = [
   { labelKey: "nav.dashboard", href: "/app/dashboard", icon: LayoutDashboard },
-  { labelKey: "nav.network", href: "/app/dashboard?view=network", icon: Map, roles: [Role.EVU_PUBLISHING, Role.EVU_BIDDING, Role.ADMIN] },
   { labelKey: "nav.trains", href: "/app/trains", icon: Train, roles: [Role.EVU_PUBLISHING, Role.EVU_BIDDING, Role.ADMIN] },
   { labelKey: "nav.publish", href: "/app/trains/new", icon: FilePlus, roles: [Role.EVU_PUBLISHING, Role.EVU_BIDDING, Role.ADMIN] },
   {
