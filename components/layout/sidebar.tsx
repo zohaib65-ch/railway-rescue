@@ -11,7 +11,6 @@ import {
   Settings,
   UserCheck,
   FileSearch,
-  ScrollText,
   Archive,
   LogOut,
   AlertTriangle,
@@ -46,7 +45,6 @@ const platformNav: NavItem[] = [
 const adminNav: NavItem[] = [
   { labelKey: "nav.registrations", href: "/admin/registrations", icon: UserCheck, roles: [Role.ADMIN] },
   { labelKey: "nav.references", href: "/admin/customer-references", icon: FileSearch, roles: [Role.ADMIN] },
-  { labelKey: "nav.audit", href: "/admin/audit-log", icon: ScrollText, roles: [Role.ADMIN] },
   { labelKey: "nav.archive", href: "/admin/archive", icon: Archive, roles: [Role.ADMIN] },
 ];
 

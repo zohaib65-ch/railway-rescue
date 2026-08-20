@@ -198,3 +198,22 @@
   animation: rescue-pulse 2s infinite cubic-bezier(0.4, 0, 0.6, 1);
 }
 
+/* ── Mobile Input Enhancements ── */
+input[type="datetime-local"] {
+  min-height: 2.5rem;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 0.7;
+  padding: 0.2rem;
+  filter: invert(0.3);
+}
+
+input[type="datetime-local"]::-webkit-calendar-picker-indicator:hover {
+  opacity: 1;
+}
+
+

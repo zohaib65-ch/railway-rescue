@@ -94,15 +94,14 @@ export function Topbar({ userName, userRole, onMenuClick }: TopbarProps) {
   const chooseNotification = (id: string) => setNotifications((items) => items.map((item) => (item.id === id ? { ...item, unread: false } : item)));
   return (
     <header className="sticky top-0 z-40 flex min-h-[72px] items-center gap-2 border-b border-slate-700/80 bg-[#0d1727] px-3 py-2 text-slate-100 shadow-[0_1px_0_rgba(148,163,184,0.08)] sm:gap-3 sm:px-5">
-      <Button
-        variant="ghost"
-        size="icon"
-        className="h-9 w-9 rounded-md text-slate-200 hover:bg-slate-800 lg:hidden"
+      <button
+        type="button"
+        className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-700/80 bg-slate-800/80 text-slate-100 hover:bg-slate-700 hover:text-white hover:border-slate-600 transition-all cursor-pointer shadow-2xs lg:hidden shrink-0"
         onClick={onMenuClick}
         aria-label="Toggle navigation"
       >
-        <Menu className="h-5 w-5" />
-      </Button>
+        <Menu className="h-5 w-5 text-white" />
+      </button>
       <div className="flex items-center gap-2">
         <div className="flex h-7 w-7 items-center justify-center rounded-md bg-primary">
           <Train className="h-4 w-4 text-white" />

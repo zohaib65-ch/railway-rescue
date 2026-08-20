@@ -272,6 +272,7 @@ export function DashboardView({ userRole }: { userRole?: Role }) {
                   train={train}
                   isSelected={selectedTrain?.id === train.id}
                   isPublisher={isPublisherRole}
+                  userRole={userRole}
                   onClick={() => setSelectedTrainId(train.id)}
                   linkToDetail
                 />

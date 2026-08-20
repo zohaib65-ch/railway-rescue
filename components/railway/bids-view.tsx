@@ -165,25 +165,31 @@ export function BidsView() {
         >
         </PageHeader>
 
-        {/* Role Toggle for Client Demo */}
-        <div className="flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs shadow-2xs">
-          <span className="font-semibold text-slate-500">Perspective:</span>
-          <button
-            onClick={() => setIsPublisher(true)}
-            className={`rounded px-2.5 py-1 font-medium transition-colors ${
-              isPublisher ? "bg-[#2563eb] text-white" : "text-slate-600 hover:bg-slate-100"
-            }`}
-          >
-            Publishing EVU ({train.publisherCompany})
-          </button>
-          <button
-            onClick={() => setIsPublisher(false)}
-            className={`rounded px-2.5 py-1 font-medium transition-colors ${
-              !isPublisher ? "bg-[#0f172a] text-white" : "text-slate-600 hover:bg-slate-100"
-            }`}
-          >
-            Competing EVU (Bidder)
-          </button>
+        {/* Role Toggle for Client Demo — Responsive Segmented Control */}
+        <div className="w-full sm:w-auto flex flex-col xs:flex-row items-stretch xs:items-center gap-1.5 rounded-xl border border-slate-300 bg-white p-1 sm:px-2 sm:py-1 text-xs shadow-2xs">
+          <span className="font-semibold text-slate-500 px-1 hidden sm:inline shrink-0">Perspective:</span>
+          <div className="grid grid-cols-2 gap-1 w-full sm:w-auto">
+            <button
+              type="button"
+              onClick={() => setIsPublisher(true)}
+              className={`rounded-lg px-2.5 py-1.5 font-semibold text-center transition-all cursor-pointer truncate text-[11px] sm:text-xs ${
+                isPublisher ? "bg-[#2563eb] text-white shadow-xs" : "text-slate-600 hover:bg-slate-100"
+              }`}
+            >
+              <span className="hidden md:inline">Publisher </span>
+              <span>({train.publisherCompany})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsPublisher(false)}
+              className={`rounded-lg px-2.5 py-1.5 font-semibold text-center transition-all cursor-pointer truncate text-[11px] sm:text-xs ${
+                !isPublisher ? "bg-[#0f172a] text-white shadow-xs" : "text-slate-600 hover:bg-slate-100"
+              }`}
+            >
+              <span>Bidder</span>
+              <span className="hidden md:inline"> (Competing EVU)</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -193,34 +199,36 @@ export function BidsView() {
       {/* Freight Train Summary Card */}
       <Card className="border-slate-200 shadow-sm bg-white">
         <CardContent className="p-4 sm:p-5 space-y-4">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                <TrainIcon className="h-6 w-6" />
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+              <div className="flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary mt-0.5 sm:mt-0">
+                <TrainIcon className="h-5 w-5 sm:h-6 sm:w-6" />
               </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <p className="text-base font-bold text-slate-950 font-mono">{train.trainNumber}</p>
-                  <span className="text-xs px-2 py-0.5 rounded bg-slate-100 font-semibold text-slate-700 border">
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                  <p className="text-base sm:text-lg font-bold text-slate-950 font-mono tracking-tight">{train.trainNumber}</p>
+                  <span className="text-[11px] sm:text-xs px-2 py-0.5 rounded bg-slate-100 font-semibold text-slate-700 border border-slate-200 truncate max-w-[180px] sm:max-w-none">
                     {train.publisherCompany}
                   </span>
                 </div>
-                <div className="mt-1 flex items-center gap-2 text-xs text-slate-600">
+                <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-600">
                   <span className="inline-flex items-center gap-1 font-semibold text-[#2b79ff]">
                     {train.requestType === RequestType.PERSONNEL_ONLY ? (
-                      <><UserCheck className="h-3.5 w-3.5" /> Personnel Only</>
+                      <><UserCheck className="h-3.5 w-3.5 shrink-0" /> Personnel Only {train.existingLocomotive && `(${train.existingLocomotive})`}</>
                     ) : train.requestType === RequestType.LOCOMOTIVE_ONLY ? (
-                      <><Zap className="h-3.5 w-3.5" /> Locomotive Only ({train.locomotiveRequirement})</>
+                      <><Zap className="h-3.5 w-3.5 shrink-0" /> Locomotive Only ({train.locomotiveRequirement})</>
                     ) : (
-                      <><ShieldCheck className="h-3.5 w-3.5" /> Locomotive + Personnel ({train.locomotiveRequirement})</>
+                      <><ShieldCheck className="h-3.5 w-3.5 shrink-0" /> Locomotive + Personnel ({train.locomotiveRequirement})</>
                     )}
                   </span>
-                  <span>·</span>
-                  <span>{train.traction}</span>
+                  <span className="text-slate-300">·</span>
+                  <span className="font-medium text-slate-600">{train.traction}</span>
                 </div>
               </div>
             </div>
-            <StatusBadge status={cancelled ? TrainRequestStatus.CANCELLED : acceptedBidId ? TrainRequestStatus.IN_RESERVATION : train.status} />
+            <div className="shrink-0 self-start sm:self-center">
+              <StatusBadge status={cancelled ? TrainRequestStatus.CANCELLED : acceptedBidId ? TrainRequestStatus.IN_RESERVATION : train.status} />
+            </div>
           </div>
 
           {/* Operating Points (DS100) & Route */}
@@ -321,7 +329,7 @@ export function BidsView() {
 
                         {bid.status === BidStatus.PENDING && !acceptedBidId && !cancelled && (
                           <div className="flex flex-col sm:flex-row gap-2 pt-1">
-                            <Button size="sm" className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold" onClick={() => handleAcceptBid(bid.id)}>
+                            <Button size="sm" className="flex-1 bg-emerald-600 hover:bg-emerald-700 py-2.5 text-white font-semibold" onClick={() => handleAcceptBid(bid.id)}>
                               <CheckCircle className="h-4 w-4 mr-1.5" /> Accept Offer (Lock 10 Min)
                             </Button>
                             <Button size="sm" variant="outline" className="text-destructive border-slate-200 hover:bg-red-50" onClick={() => handleRejectBid(bid.id)}>
